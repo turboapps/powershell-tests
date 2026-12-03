@@ -347,6 +347,13 @@ if exists("ppt_got_it.png",5):
     click("ppt_got_it.png")
 if exists("ppt_designer.png",5):
     click(Pattern("ppt_designer.png").targetOffset(152,-14))
+# PowerPoint now opens a new presentation with the Copilot pane docked on the
+# right. It narrows the slide area, so the slide is drawn smaller (95% zoom)
+# and the title/subtitle references no longer match. Close the pane (X at the
+# right end of its header) so the slide fits the full window again.
+if exists("ppt_copilot_pane.png",5):
+    click(Pattern("ppt_copilot_pane.png").targetOffset(187,0))
+    wait(2)
 
 click("ppt_title_subtitle_1.png")
 type("Title")
