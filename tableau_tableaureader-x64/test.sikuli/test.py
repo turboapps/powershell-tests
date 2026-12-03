@@ -94,7 +94,13 @@ type("p", Key.CTRL)
 # Print Range group and the buttons are OK/Cancel (was Print/Cancel/Apply), so
 # the reference is the Print Range group plus those buttons.
 wait("print_window.png")
-type(Key.ESC)
+# The classic dialog does not always have keyboard focus when it first paints,
+# so an ESC can be lost and the dialog stays open (then F1 goes to the dialog
+# and no browser opens). Click its Cancel button and confirm it is gone.
+click(Pattern("print_window.png").targetOffset(168,58))
+if not waitVanish("print_window.png", 15):
+    type(Key.ESC)
+    waitVanish("print_window.png", 15)
 wait("keep-only-result.png")
 
 # Check "help".
