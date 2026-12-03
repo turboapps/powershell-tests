@@ -22,6 +22,18 @@ for leftover in [save_location, html_location]:
     if os.path.exists(leftover):
         os.remove(leftover)
 
+# Ask Google for its English interface (hl=en) on every google.com load. Google
+# picks the page language from the egress IP's location, and HV2's egress started
+# geolocating to France around Dec 2 2026 (App Tests runs 46807287620,
+# 47043097620): google.com came back in French behind an EU cookie-consent wall.
+# The wall alone is harmless - its dim overlay is a linear brightness change, so
+# anchors still match through it (Edge's did, on HV2, in run 47043097620) -
+# but the French page is not: Chrome auto-opens its Translate bubble over
+# "Gmail Images" (webpage.png scored 0.50), and the "Sign in" button reads
+# "Connexion" (google-signin.png scored 0.50). With hl=en the page is English,
+# so no Translate bubble and the English anchors hold wherever the runner is.
+GOOGLE_URL = "https://www.google.com/?hl=en"
+
 # Test of `turbo run`.
 wait("chrome_window.png")
 wait(5)
@@ -39,7 +51,7 @@ if app_window.isValid():
 
 # Basic operations.
 type("l", Key.CTRL)
-paste("https://google.com/")
+paste(GOOGLE_URL)
 wait(3)
 type(Key.ENTER)
 wait("webpage.png")
@@ -82,14 +94,14 @@ run("explorer " + html_location)
 wait("webpage.png")
 util.close_app("Chrome")
 util.wait_app_quiet("chrome.exe")
-run('explorer "https://google.com/"')
+run('explorer "' + GOOGLE_URL + '"')
 wait("webpage.png") # To gain focus.
 wait(2)
 App().focus("Google Chrome")
 wait(5)
 type("n", Key.CTRL)
 wait(5)
-paste("https://google.com")
+paste(GOOGLE_URL)
 type(Key.ENTER)
 wait(5)
 type("p", Key.CTRL)
