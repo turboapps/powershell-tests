@@ -41,12 +41,14 @@ if exists ("grey-ethernet.png",5):
     doubleClick("grey-ethernet.png")
 if exists ("blue-ethernet.png",5):
     doubleClick("blue-ethernet.png")
-wait("menu.png")
-wait(2)
-click(Pattern("menu.png").targetOffset(12,2))
+wait(5)
+# Restart and stop via the Capture menu shortcuts (Ctrl+R / Ctrl+E) rather
+# than toolbar images: Wireshark 5.0 redrew the toolbar icons, and the
+# shortcuts have been stable across releases.
+type("r", KeyModifier.CTRL)
 click(Pattern("restart_capture.png").targetOffset(39,37))
 wait(5)
-click(Pattern("menu.png").targetOffset(-11,2))
+type("e", KeyModifier.CTRL)
 wait(Pattern("captured.png").similar(0.39))
 
 # Check "help".
