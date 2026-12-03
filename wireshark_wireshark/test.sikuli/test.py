@@ -41,14 +41,17 @@ if exists ("grey-ethernet.png",5):
     doubleClick("grey-ethernet.png")
 if exists ("blue-ethernet.png",5):
     doubleClick("blue-ethernet.png")
+# menu.png is the toolbar's start/stop/restart/options group as drawn while
+# a capture is running (Wireshark 5.0 icons): +13 is restart, -13 is stop.
+wait("menu.png")
+wait(2)
+click(Pattern("menu.png").targetOffset(13,0))
+# The "save before restarting?" prompt only appears when there are unsaved
+# packets, so don't require it.
+if exists("restart_capture.png", 10):
+    click(Pattern("restart_capture.png").targetOffset(39,37))
 wait(5)
-# Restart and stop via the Capture menu shortcuts (Ctrl+R / Ctrl+E) rather
-# than toolbar images: Wireshark 5.0 redrew the toolbar icons, and the
-# shortcuts have been stable across releases.
-type("r", KeyModifier.CTRL)
-click(Pattern("restart_capture.png").targetOffset(39,37))
-wait(5)
-type("e", KeyModifier.CTRL)
+click(Pattern("menu.png").targetOffset(-13,0))
 wait(Pattern("captured.png").similar(0.39))
 
 # Check "help".
