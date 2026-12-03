@@ -37,10 +37,14 @@ run("explorer " + os.path.join(util.start_menu, "Wireshark.lnk"))
 wait("wireshark_window.png")
 
 # Basic operations.
-if exists ("grey-ethernet.png",5):
-    doubleClick("grey-ethernet.png")
-if exists ("blue-ethernet.png",5):
-    doubleClick("blue-ethernet.png")
+# 5.0 paints the welcome page behind its "Initializing dissectors" splash, so
+# wireshark_window.png can match before the interface list is real (applab run
+# 47157310221). Let startup finish, then double-click the match exists()
+# returned rather than searching again.
+wait(10)
+iface = exists("blue-ethernet.png", 5) or exists("grey-ethernet.png", 5)
+if iface:
+    doubleClick(iface)
 # menu.png is the toolbar's start/stop/restart/options group as drawn while
 # a capture is running (Wireshark 5.0 icons): +13 is restart, -13 is stop.
 wait("menu.png")
