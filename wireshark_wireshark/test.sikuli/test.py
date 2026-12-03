@@ -37,24 +37,37 @@ run("explorer " + os.path.join(util.start_menu, "Wireshark.lnk"))
 wait("wireshark_window.png")
 
 # Basic operations.
-if exists ("grey-ethernet.png",5):
-    doubleClick("grey-ethernet.png")
-if exists ("blue-ethernet.png",5):
-    doubleClick("blue-ethernet.png")
+# 5.0 paints the welcome page behind its "Initializing dissectors" splash, so
+# wireshark_window.png can match before the interface list is real (applab run
+# 47157310221). Let startup finish, then double-click the match exists()
+# returned rather than searching again.
+wait(10)
+iface = exists("blue-ethernet.png", 5) or exists("grey-ethernet.png", 5)
+if iface:
+    doubleClick(iface)
+# menu.png is the toolbar's start/stop/restart/options group as drawn while
+# a capture is running (Wireshark 5.0 icons): +13 is restart, -13 is stop.
 wait("menu.png")
 wait(2)
-click(Pattern("menu.png").targetOffset(12,2))
-click(Pattern("restart_capture.png").targetOffset(39,37))
+click(Pattern("menu.png").targetOffset(13,0))
+# The "save before restarting?" prompt only appears when there are unsaved
+# packets, so don't require it.
+if exists("restart_capture.png", 10):
+    click(Pattern("restart_capture.png").targetOffset(39,37))
 wait(5)
-click(Pattern("menu.png").targetOffset(-11,2))
-wait(Pattern("captured.png").similar(0.39))
+click(Pattern("menu.png").targetOffset(-13,0))
+status_bar = wait(Pattern("captured.png").similar(0.39))
 
-# Check "help".
+# Wireshark 5.0 is left without keyboard focus after the capture (title text
+# greyed; F1 went nowhere in applab run 47155688141), so click its status bar
+# before each shortcut.
+click(status_bar)
 type(Key.F1)
 wait("help.png")
 if App("Edge").isRunning(10):
     util.close_app("Edge")
 wait(5)
+click(status_bar)
 type(Key.F4, Key.ALT)
 click(Pattern("quit.png").targetOffset(16,30))
 wait(10)
