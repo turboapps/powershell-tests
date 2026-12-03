@@ -69,8 +69,7 @@ type(Key.ENTER)
 wait(20)
 type(Key.ESC)
 assert util.file_exists(os.path.join(util.desktop, "name with space.html"), 6)
-if App("Edge").isRunning(10):
-    util.close_app("Edge")
+util.close_edge()
 
 # Open the saved page and a URL by handing them to Edge in the container. (The
 # image-based test opens them through Windows' default browser instead, which here
@@ -78,8 +77,7 @@ if App("Edge").isRunning(10):
 util.wait_app_quiet("msedge.exe")
 launch(os.path.join(util.desktop, "name with space.html"))
 wait_google()
-if App("Edge").isRunning(10):
-    util.close_app("Edge")
+util.close_edge()
 util.wait_app_quiet("msedge.exe")
 launch("https://google.com/")
 # To gain focus: blank page below the anchor, never the header links.
@@ -120,8 +118,7 @@ wait(10)
 # Check "help".
 type(Key.F1)
 wait("help_url.png")
-if App("Edge").isRunning(10):
-    util.close_app("Edge")
+util.close_edge()
 wait(20)
 
 # Check if the session terminates.

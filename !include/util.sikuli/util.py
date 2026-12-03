@@ -840,6 +840,33 @@ def close_app(name):
         if executable:
             run("taskkill /F /IM " + executable)
 
+# Close Edge, getting past its "Your file is still downloading" prompt.
+#
+# The Edge tests save google.com with Ctrl+S and close Edge soon after. Now and
+# then Edge never marks that save finished: the file is on the Desktop, but the
+# Downloads flyout still shows it in progress ("1 bytes of 1 bytes", 0 B/s), so
+# closing Edge brings up "Your file is still downloading" with "Continue
+# downloading" / "Close browser", and Edge stays open. In App Tests run
+# 47043097620 (microsoft_edge-x64-beta-native, Edge Beta 159.0.4402.36) that
+# prompt stayed up for the rest of the test (step frames 016-024). The relaunch
+# opened a tab in the same window, and the prompt covered the print preview,
+# so the Save Print Output As dialog never appeared (FindFailed:
+# print_location.png). The same build, client and test code passed the run
+# before. The save is already checked against the file on disk, so record the
+# prompt and close Edge anyway.
+#
+# The reference image is the prompt's title and message. It scores 0.97-1.00 on
+# that run's frames and screenshot and at most 0.45 on every frame without the
+# prompt. Close browser sits 228,78 from its centre.
+def close_edge():
+    if not App("Edge").isRunning(10):
+        return
+    close_app("Edge")
+    prompt = exists(Pattern("edge_still_downloading.png").similar(0.85).targetOffset(228, 78), 5)
+    if prompt:
+        Debug.user("close_edge: Edge said a download was still in progress; clicking Close browser")
+        click(prompt)
+
 # Wait for an app to be really gone before launching it again.
 #
 # A quit keystroke returns as soon as the app accepts it, and the window leaves

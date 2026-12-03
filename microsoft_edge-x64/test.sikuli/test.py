@@ -58,8 +58,7 @@ type(Key.ENTER)
 wait(20)
 type(Key.ESC)
 assert(os.path.exists(os.path.join(util.desktop, "name with space.html")),60)
-if App("Edge").isRunning(10):
-    util.close_app("Edge")
+util.close_edge()
 
 # Set default browser.
 #
@@ -95,8 +94,7 @@ click(Pattern("windows_setting_default_edge.png").similar(0.95))
 type(Key.F4, Key.ALT)
 run("explorer " + os.path.join(util.desktop, "name with space.html"))
 wait_google()
-if App("Edge").isRunning(10):
-    util.close_app("Edge")
+util.close_edge()
 run('explorer "https://google.com/"')
 # To gain focus: blank page below the anchor, never the header links.
 click(wait_google().getTarget().offset(0, 200))
@@ -136,8 +134,7 @@ wait(10)
 # Check "help".
 type(Key.F1)
 wait("help_url.png")
-if App("Edge").isRunning(10):
-    util.close_app("Edge")
+util.close_edge()
 wait(20)
 
 # Check if the session terminates.
