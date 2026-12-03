@@ -52,14 +52,18 @@ if exists("restart_capture.png", 10):
     click(Pattern("restart_capture.png").targetOffset(39,37))
 wait(5)
 click(Pattern("menu.png").targetOffset(-13,0))
-wait(Pattern("captured.png").similar(0.39))
+status_bar = wait(Pattern("captured.png").similar(0.39))
 
-# Check "help".
+# Wireshark 5.0 is left without keyboard focus after the capture (title text
+# greyed; F1 went nowhere in applab run 47155688141), so click its status bar
+# before each shortcut.
+click(status_bar)
 type(Key.F1)
 wait("help.png")
 if App("Edge").isRunning(10):
     util.close_app("Edge")
 wait(5)
+click(status_bar)
 type(Key.F4, Key.ALT)
 click(Pattern("quit.png").targetOffset(16,30))
 wait(10)
