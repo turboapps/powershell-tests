@@ -1978,6 +1978,14 @@ def dismiss_google_consent(timeout=5):
 # folder instead (App Tests runs 47388897530 and 47388925432). Java passes an
 # argument that is already wrapped in quotes through as-is, so build the
 # process here with the quotes in place.
+#
+# Jython does not expand Java varargs, so ProcessBuilder("explorer", arg) fails
+# with "expected 1 args; got 2" (runs 47391812128, 47391837311). Hand it the
+# command as a java.util.List instead.
 def explorer_open(target):
     from java.lang import ProcessBuilder
-    ProcessBuilder("explorer", '"' + target + '"').start().waitFor()
+    from java.util import ArrayList
+    command = ArrayList()
+    command.add("explorer")
+    command.add('"' + target + '"')
+    ProcessBuilder(command).start().waitFor()
