@@ -1954,3 +1954,17 @@ def ssms_run_query(sql, result_image, timeout=30):
     wait("query_area.png", timeout)
     type(sql + Key.F5)
     wait(result_image, timeout)
+
+# Dismiss Google's cookie-consent prompt if it is up. Depending on where the
+# runner's egress IP geolocates, google.com sometimes opens behind a
+# "Before you continue" consent dialog; left up, it covers the page that later
+# steps (save, print) work on. Clicks "Reject all" when it appears within
+# `timeout` seconds and returns True; returns False when there is no prompt.
+def dismiss_google_consent(timeout=5):
+    button = exists("google_reject_all.png", timeout)
+    if not button:
+        return False
+    Debug.user("google consent prompt found (score %.2f), clicking Reject all" % button.getScore())
+    click(button)
+    waitVanish("google_reject_all.png", 10)
+    return True
