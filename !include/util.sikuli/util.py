@@ -1968,3 +1968,16 @@ def dismiss_google_consent(timeout=5):
     click(button)
     waitVanish("google_reject_all.png", 10)
     return True
+
+# Open `target` (a URL or a file path) through explorer.exe with the quotes kept.
+# SikuliX's run() drops the quotes from its command line, and Java adds them back
+# only around an argument that contains a space. So
+# run('explorer "https://www.google.com/?hl=en"') reached explorer as
+# `explorer https://www.google.com/?hl=en`. Unquoted, explorer does not hand a
+# URL with a query string to the default browser: it opens an empty Documents
+# folder instead (App Tests runs 47388897530 and 47388925432). Java passes an
+# argument that is already wrapped in quotes through as-is, so build the
+# process here with the quotes in place.
+def explorer_open(target):
+    from java.lang import ProcessBuilder
+    ProcessBuilder("explorer", '"' + target + '"').start().waitFor()
