@@ -659,6 +659,46 @@ def _latest_session_id():
             return token
     return None
 
+# Stop the session called `name` and make sure it is gone before going on.
+#
+# A bare run("turbo stop test") ignores the result, and `turbo stop` can fail:
+# in App Tests run 47747963530 (chromium) it returned -1 with "Could not send
+# the stop command to session test#386274d5...". The container had received
+# StopContainer, but the `turbo try` session kept running, and its New Tab
+# window stayed open behind the windows of the session launched from the Start
+# menu. The rest of the test drove a mix of both windows. The final Alt+F4
+# closed the `test` window and left the real session's google.com window open.
+# check_running() then failed 2 minutes later with nothing in the log that
+# pointed back at the stop.
+#
+# Each failed attempt is logged (so a flaky `turbo stop` still shows up),
+# retried, and if the session never goes away the test fails here, at the step
+# that caused it.
+def _session_running(listing, name):
+    for line in listing.splitlines():
+        cols = line.split()
+        if len(cols) >= 2 and cols[1] == name and "Running" in line:
+            return True
+    return False
+
+def stop_session(name, attempts=3, settle=15, poll=1):
+    listing = ""
+    for attempt in range(1, attempts + 1):
+        result = run("turbo stop " + name)
+        deadline = time.time() + settle
+        while True:
+            listing = run("turbo sessions -l")
+            if not _session_running(listing, name):
+                if attempt > 1:
+                    Debug.user("stop_session: %s stopped on attempt %d" % (name, attempt))
+                return
+            if time.time() >= deadline:
+                break
+            time.sleep(poll)
+        Debug.user("stop_session: %s still Running %d s after `turbo stop` (attempt %d/%d)\n%s\n%s"
+                   % (name, settle, attempt, attempts, result, listing))
+    assert False, "turbo stop %s: session still Running after %d attempts" % (name, attempts)
+
 # Turbo VM logs.
 #
 # Every container writes its VM logs to <sandbox>\logs: xcstream_0x<pid>.txt
