@@ -539,91 +539,100 @@ util.check_running(12, 5) # retry 12 times and delay 5s
 
 
 # Publisher.
-save_location = os.path.join((os.environ["USERPROFILE"]), "Documents", "Publication1.pub")
+# Microsoft retired Publisher in October 2026 and current Microsoft 365 Apps
+# builds (16.0.20625.20174 and later) no longer install it, so the shortcut is
+# gone and `explorer Publisher.lnk` just opens Documents (App Tests
+# 47205497638, 47487356433, 47605647071, 47747963530). Test Publisher only when
+# the image still ships it.
+publisher_lnk = os.path.join(util.start_menu, "Publisher.lnk")
+if not os.path.exists(publisher_lnk):
+    Debug.user("Publisher not installed (%s missing); Publisher not tested" % publisher_lnk)
+else:
+    save_location = os.path.join((os.environ["USERPROFILE"]), "Documents", "Publication1.pub")
 
-run("explorer " + os.path.join(util.start_menu, "Publisher.lnk"))
-wait("publisher_window.png",60)
-wait(2)
-click("publisher_window.png")
-wait(Pattern("publisher_new_file.png").similar(0.80))
-click("publisher_draw_text_box.png")
-dragDrop(Pattern("publisher_new_file.png").similar(0.80).targetOffset(-257,-14), Pattern("publisher_new_file.png").similar(0.80).targetOffset(3,78))
-wait(3)
-util.paste_text("first line")
-type(Key.ENTER)
-util.paste_text("second line")
-type(Key.ENTER)
-wait(3)
-util.paste_text("third line")
-wait(3)
-type("a", Key.CTRL) # Move the cursor to the start of the document.
-type("b", Key.CTRL) # Bold text.
-type("i", Key.CTRL) # Italic text.
-type("u", Key.CTRL) # Underline text.
-type(Key.RIGHT)
-type(Key.F9)
-wait("publisher_result_2.png")
+    run("explorer " + publisher_lnk)
+    wait("publisher_window.png",60)
+    wait(2)
+    click("publisher_window.png")
+    wait(Pattern("publisher_new_file.png").similar(0.80))
+    click("publisher_draw_text_box.png")
+    dragDrop(Pattern("publisher_new_file.png").similar(0.80).targetOffset(-257,-14), Pattern("publisher_new_file.png").similar(0.80).targetOffset(3,78))
+    wait(3)
+    util.paste_text("first line")
+    type(Key.ENTER)
+    util.paste_text("second line")
+    type(Key.ENTER)
+    wait(3)
+    util.paste_text("third line")
+    wait(3)
+    type("a", Key.CTRL) # Move the cursor to the start of the document.
+    type("b", Key.CTRL) # Bold text.
+    type("i", Key.CTRL) # Italic text.
+    type("u", Key.CTRL) # Underline text.
+    type(Key.RIGHT)
+    type(Key.F9)
+    wait("publisher_result_2.png")
 
-type(Key.ENTER + Key.ENTER)
-# Open Insert > Table by keytip rather than the tab-strip image, which breaks
-# whenever Office restyles the tabs. Publisher's Table keytip is "TA" ("TB" is
-# Draw Text Box), unlike PowerPoint's "T". "I" then picks Insert Table... (its
-# keytip badge covers the menu icon, so an image of the item does not match).
-type(Key.ALT)
-type("N")
-type("T")
-type("A")
-wait(2)
-type("I")
-wait("publisher_table_insert.png")
-type(Key.ENTER)
-wait("insert-table-publisher.png")
+    type(Key.ENTER + Key.ENTER)
+    # Open Insert > Table by keytip rather than the tab-strip image, which breaks
+    # whenever Office restyles the tabs. Publisher's Table keytip is "TA" ("TB" is
+    # Draw Text Box), unlike PowerPoint's "T". "I" then picks Insert Table... (its
+    # keytip badge covers the menu icon, so an image of the item does not match).
+    type(Key.ALT)
+    type("N")
+    type("T")
+    type("A")
+    wait(2)
+    type("I")
+    wait("publisher_table_insert.png")
+    type(Key.ENTER)
+    wait("insert-table-publisher.png")
 
-type(Key.ALT)
-type("N")
-type(Key.ALT)
-click("publisher_pictures.png")
-wait(2)
-wait("publisher_file_name.png")
-# paste() alone loses its Ctrl on a freshly opened file dialog often enough
-# to matter: the bare "v" becomes the whole file name and the dialog answers
-# "v - File not found". open_file_in_dialog clicks into the field first and
-# retries on that error box.
-util.open_file_in_dialog("publisher_file_name.png", os.path.join(script_path, os.pardir, "resources", "red fox.jpg"))
-wait("publisher_result_4.png")
+    type(Key.ALT)
+    type("N")
+    type(Key.ALT)
+    click("publisher_pictures.png")
+    wait(2)
+    wait("publisher_file_name.png")
+    # paste() alone loses its Ctrl on a freshly opened file dialog often enough
+    # to matter: the bare "v" becomes the whole file name and the dialog answers
+    # "v - File not found". open_file_in_dialog clicks into the field first and
+    # retries on that error box.
+    util.open_file_in_dialog("publisher_file_name.png", os.path.join(script_path, os.pardir, "resources", "red fox.jpg"))
+    wait("publisher_result_4.png")
 
-type("s", Key.CTRL)
-click(Pattern("publisher_save.png").targetOffset(0,61))
-wait("publisher_save_location.png")
-util.paste_text(save_location)
-type(Key.ENTER)
-wait(5)
-assert(util.file_exists(save_location, 5))
-type(Key.F4, Key.ALT)
-wait(5)
-run("explorer " + save_location)
-wait(Pattern("publisher_saved_file.png").targetOffset(-202,130))
-# Reopening the publication can raise an "Account Issue" licensing box
-# (0x80004005, shared computer activation) (App Tests 41147655940,
-# 41147663573, 41489032012, 41489046995: 4 of 6 runs, on different VMs). Its
-# focus starts on the "Get Help Online" link, so dismiss it with Esc rather
-# than Enter. Publisher then shows "Sign in to get started with Publisher"
-# (App Tests 41500259838, 41528171948): skip it.
-if exists(Pattern("publisher_account_issue.png").similar(0.80), 10):
-    type(Key.ESC)
-    waitVanish(Pattern("publisher_account_issue.png").similar(0.80), 10)
-if exists(Pattern("publisher_signin_skip.png").similar(0.80), 15):
-    click(Pattern("publisher_signin_skip.png").similar(0.80))
-    waitVanish(Pattern("publisher_signin_skip.png").similar(0.80), 10)
-wait("publisher_saved_file.png")
-wait(5)
+    type("s", Key.CTRL)
+    click(Pattern("publisher_save.png").targetOffset(0,61))
+    wait("publisher_save_location.png")
+    util.paste_text(save_location)
+    type(Key.ENTER)
+    wait(5)
+    assert(util.file_exists(save_location, 5))
+    type(Key.F4, Key.ALT)
+    wait(5)
+    run("explorer " + save_location)
+    wait(Pattern("publisher_saved_file.png").targetOffset(-202,130))
+    # Reopening the publication can raise an "Account Issue" licensing box
+    # (0x80004005, shared computer activation) (App Tests 41147655940,
+    # 41147663573, 41489032012, 41489046995: 4 of 6 runs, on different VMs). Its
+    # focus starts on the "Get Help Online" link, so dismiss it with Esc rather
+    # than Enter. Publisher then shows "Sign in to get started with Publisher"
+    # (App Tests 41500259838, 41528171948): skip it.
+    if exists(Pattern("publisher_account_issue.png").similar(0.80), 10):
+        type(Key.ESC)
+        waitVanish(Pattern("publisher_account_issue.png").similar(0.80), 10)
+    if exists(Pattern("publisher_signin_skip.png").similar(0.80), 15):
+        click(Pattern("publisher_signin_skip.png").similar(0.80))
+        waitVanish(Pattern("publisher_signin_skip.png").similar(0.80), 10)
+    wait("publisher_saved_file.png")
+    wait(5)
 
-# Printing from Publisher is not tested: the licensing prompts above leave it
-# unable to reach the print preview on this image.
-type(Key.F4, Key.ALT)
-if exists(Pattern("publisher_save_changes.png"), 10):
-    click(Pattern("publisher_save_changes.png").targetOffset(32,27))
-os.system('cmd /c taskkill /f /im "smartscreen.exe" /t')
+    # Printing from Publisher is not tested: the licensing prompts above leave it
+    # unable to reach the print preview on this image.
+    type(Key.F4, Key.ALT)
+    if exists(Pattern("publisher_save_changes.png"), 10):
+        click(Pattern("publisher_save_changes.png").targetOffset(32,27))
+    os.system('cmd /c taskkill /f /im "smartscreen.exe" /t')
 
-# Check if the session terminates.
-util.check_running(12, 5) # retry 12 times and delay 5s
+    # Check if the session terminates.
+    util.check_running(12, 5) # retry 12 times and delay 5s
