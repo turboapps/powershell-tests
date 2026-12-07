@@ -328,9 +328,20 @@ if card:
         paste(password)
         wait(2)
         type(Key.ENTER)
+    # Yes on "Sign in to all apps and websites on this device?" registers the
+    # VM with Entra ID, and that ends in "Account added to this device" with a
+    # Done button. OneNote stays on "Loading... Please wait" until Done is
+    # clicked, so it never writes Quick Notes.one (see below). Registration is
+    # a round trip to Microsoft and can take well over 15 s: in App Tests run
+    # 47911686629 Done came up just after a 15 s wait gave up, stayed on screen
+    # unclicked, and the run died 180 s later at the Quick Notes check. Once
+    # Yes has been clicked the Done dialog is certain to come, so wait for it
+    # properly; when Yes was not offered there is nothing to wait for.
+    registering = False
     if exists("office-all-apps.png",10):
         click("office-all-apps.png")
-    if exists("device-reg-done.png",15):
+        registering = True
+    if exists("device-reg-done.png", 90 if registering else 15):
         click("device-reg-done.png")
     if exists("office_signin_wrong.png",10):
         type(Key.ENTER)
@@ -364,6 +375,11 @@ def wait_quick_notes_saved(timeout=180, poll=2):
         if os.path.isfile(QUICK_NOTES_FILE):
             Debug.user("first launch: Quick Notes.one on disk after %d s" % (time.time() - started))
             return True
+        # Backstop for the device registration above: if its Done dialog
+        # arrives even later, OneNote is blocked behind it, so dismiss it here.
+        if exists("device-reg-done.png", 0):
+            Debug.user("first launch: device registration Done dialog still open, clicking it")
+            click("device-reg-done.png")
         wait(poll)
     return False
 
