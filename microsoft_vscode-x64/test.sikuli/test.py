@@ -186,7 +186,9 @@ wait(3)
 # The keyboard still works, so fall back to Ctrl+F5. Because this workspace
 # carries no launch.json, that walks two quick picks in turn.
 csharp_run = Pattern("run_1.png").similar(0.60).targetOffset(-28,0)
-wait(csharp_run,240)
+# C# Dev Kit's "C# Doctor" tab can open over Program.cs; the helper closes it.
+if not util.vscode_wait_csharp_run(csharp_run, "tab_c_sharp.png", 240):
+    raise FindFailed("the C# Run button (run_1.png) never appeared")
 click(csharp_run)
 if not exists("result.png",60):
     # Move off the button first: the click leaves the cursor on it, and that hover
