@@ -1600,6 +1600,33 @@ def vscode_close_folder():
     type("f")
     return exists("code_window_2.png", 5)
 
+# C# Dev Kit now opens a "C# Doctor" editor tab by itself once the project has
+# loaded, which is often after the test has already focused Program.cs. The
+# Doctor tab takes the editor area, so the editor Run button (run_1.png) is not
+# drawn and the run wait times out. App Tests run 47996093871 lost vscode-arm64
+# this way: frame 079 shows Program.cs focused and frame 080 shows the C# Doctor
+# tab active, still reading "Loading workspace information...". It then flagged
+# ".NET 10.0 Missing" because it ignores the csproj's RollForward=LatestMajor;
+# the program itself runs fine on the newer runtime.
+#
+# Wait for run_1 in slices. Between slices, if the Doctor tab is up, close it
+# and put Program.cs back in front. Returns whether run_1 appeared in time.
+def vscode_wait_csharp_run(run_pattern, tab_image, timeout=240, step=30):
+    for attempt in range(max(1, timeout // step)):
+        if exists(run_pattern, step):
+            return True
+        if exists("csharp-doctor-tab.png", 1):
+            Debug.user("vscode_wait_csharp_run: closing the C# Doctor tab "
+                       "(attempt %d)" % (attempt + 1))
+            click("csharp-doctor-tab.png")
+            wait(1)
+            type("w", Key.CTRL)
+            wait(2)
+        if exists(tab_image, 5):
+            click(tab_image)
+            wait(3)
+    return exists(run_pattern, 5)
+
 # VS Code modals are input-modal: while one is up, keystrokes sent to the window
 # are swallowed. The folder-trust dialog ("Trust Folder & Continue") can surface
 # tens of seconds after a file is opened - well after vscode_open_file's own
