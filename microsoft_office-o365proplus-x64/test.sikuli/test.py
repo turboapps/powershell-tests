@@ -270,6 +270,18 @@ if exists("outlook_got_it.png",15):
     click("outlook_got_it.png")
 if exists("outlook_got_it.png",15):
     click("outlook_got_it.png")
+# Outlook (classic) now opens a modal "What's new in Outlook (classic)" dialog
+# on the first launch after an update. It takes the keyboard, so Ctrl+Shift+M
+# below opened nothing and wait("outlook_compose.png") failed (App Tests runs
+# 48267632119 and 48479654467). Close it via its own Close button; Esc is the
+# fallback if the button image does not match.
+if exists("outlook_whats_new.png",15):
+    if exists("outlook_whats_new_close.png",5):
+        click("outlook_whats_new_close.png")
+    else:
+        type(Key.ESC)
+    if not waitVanish("outlook_whats_new.png",10):
+        raise FindFailed("Outlook's \"What's new in Outlook (classic)\" dialog did not close")
 # The mail sent below is in the Inbox only once the status bar's "Items: N"
 # counter moves. Snapshot it now, while nothing is in flight, so the wait after
 # Send can tell "delivered" from "still on its way" (see the comment there).
