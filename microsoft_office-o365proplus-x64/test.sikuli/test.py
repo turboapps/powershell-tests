@@ -282,6 +282,15 @@ if exists("outlook_whats_new.png",15):
         type(Key.ESC)
     if not waitVanish("outlook_whats_new.png",10):
         raise FindFailed("Outlook's \"What's new in Outlook (classic)\" dialog did not close")
+# Closing "What's new" brings up a "Welcome to Outlook. Simplified." callout
+# with a "Got it" button in the main window. Dismiss it now, while the main
+# window is the only one: otherwise the got_it check after Ctrl+Shift+M below
+# clicks it, which raises the main window over the new message, and
+# wait("outlook_compose.png") fails (App Tests run 48709457133).
+if exists("outlook_got_it.png",15):
+    click("outlook_got_it.png")
+    if not waitVanish("outlook_got_it.png",10):
+        raise FindFailed("Outlook's \"Got it\" callout did not close")
 # The mail sent below is in the Inbox only once the status bar's "Items: N"
 # counter moves. Snapshot it now, while nothing is in flight, so the wait after
 # Send can tell "delivered" from "still on its way" (see the comment there).
