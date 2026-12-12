@@ -128,14 +128,18 @@ click("tab_java.png")
 # beat activation. This line reads the same either side of it.
 wait("code_java_main.png")
 # The Run affordance appears before the Java extension pack has finished
-# activating ("Java: Activating..." / "Run: Importing projects"), and a run
-# started then produces no output at all. Give the first run a window, then
-# click Run again before failing.
+# activating ("Java: Activating..." / "Run: Importing projects"). A click then
+# is not lost: the run starts once the language server is ready, 41-131 s later
+# across 11 CI runs. The old "re-click after 120 s" fallback fired on the
+# 131 s case, after the output was already there, and failed because the
+# Run button had changed state. Wait for "Java: Ready" in the status bar
+# (absent before it: <= 0.55), then click once.
 java_run = Pattern("run_1.png").similar(0.60).targetOffset(-28,0)
 wait(java_run,240)
+if not exists(Pattern("java_ready.png").similar(0.8), 300):
+    raise FindFailed("the Java extension never became ready (no 'Java: Ready' "
+                     "in the status bar after 300 s)")
 click(java_run)
-if not exists("result.png",120):
-    click(java_run)
 wait("result.png",240)
 type("w", Key.CTRL) # Jave window.
 wait(2)
