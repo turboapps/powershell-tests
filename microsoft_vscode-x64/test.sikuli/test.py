@@ -83,6 +83,19 @@ python_run = Pattern("run_1.png").similar(0.60).targetOffset(-28,0)
 if not exists(python_run, 120) and exists("python-extension-recommendation.png", 5):
     raise FindFailed("the Python extension is missing from this window - VS Code "
                      "is still recommending it, so no Run button was contributed")
+# The Run button appears before the Python extension can act on it. Until the
+# extension has picked an interpreter, a click on Run does nothing: in run
+# 48921328242 Run was clicked while the status bar read "Activating
+# Extensions...", then "Discovering Python Interpreters", and no output ever came.
+# The button looked the same as in the passing runs. Wait for the interpreter
+# ("Python 3.15 (64-bit)") in the status bar before clicking. The image is just
+# "(64-bit)", so a Python version bump doesn't break it. It sits on the
+# right-aligned side of the status bar, where the commit label can't shift it:
+# 1.00 at x=1830 whenever it is there, at most 0.49 when it is not.
+if not exists(Pattern("python_interpreter_64bit.png").similar(0.8), 180):
+    raise FindFailed("the Python extension never selected an interpreter (no "
+                     "'(64-bit)' in the status bar after 180 s) - Run does "
+                     "nothing until it has one")
 click(python_run)
 wait("result_python.png")
 type("w", Key.CTRL) # Python window.
