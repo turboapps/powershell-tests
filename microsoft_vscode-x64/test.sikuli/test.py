@@ -149,7 +149,16 @@ if not util.vscode_grant_workspace_trust(30):
 # the load (10-13: loaded 13:04:25, clicked 13:04:44, printed within 36 s). The
 # status bar shows "Solution: Hello World.sln" once the load is done, and absent
 # that it scores at most 0.55 on any earlier frame.
-if not exists(Pattern("csharp_solution_loaded.png").similar(0.85), 600):
+# The required score is 0.7, not 0.85. Left of that text the status bar shows the
+# powershell-tests commit the runner checked out ("e8cc5216*", "81737b29*"). It is
+# drawn in a proportional font, so each commit moves the solution text by a
+# fraction of a pixel, and ClearType then draws its letters differently. With
+# the same VM (26.12.11.1574) and the same test code, the loaded state scored
+# 0.894 at e8cc521 and 0.776-0.808 at 81737b2. 81737b2 failed here every time
+# (runs 48906709743, 48910191410, 48915888333) even though the status bar
+# already read "Solution: Hello World.sln". 0.7 stays well above the 0.55
+# pre-load maximum.
+if not exists(Pattern("csharp_solution_loaded.png").similar(0.7), 600):
     raise FindFailed("the C# Dev Kit never loaded Hello World.sln (600 s) - "
                      "a C# run cannot start before it does")
 # The release announcement (below) opens as the load completes; let it land
