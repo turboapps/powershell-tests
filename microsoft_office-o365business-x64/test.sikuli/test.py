@@ -372,8 +372,17 @@ if exists("ppt_designer.png",5):
 # right. It narrows the slide area, so the slide is drawn smaller (95% zoom)
 # and the title/subtitle references no longer match. Close the pane (X at the
 # right end of its header) so the slide fits the full window again.
+# The pane comes in two renderings. The older one has a "Copilot" title with
+# a chevron and an X. The redesigned one ("What would you like to create?")
+# has no title, only a shield, "..." and an X, so the first image misses it:
+# App Tests run 48884892122 and its rerun 48906713464 left the pane open and
+# failed on the title placeholder. ppt_copilot_pane_2.png is that
+# shield/.../X strip, and its X sits 34 px right of the strip's centre.
 if exists("ppt_copilot_pane.png",5):
     click(Pattern("ppt_copilot_pane.png").targetOffset(187,0))
+    wait(2)
+elif exists(Pattern("ppt_copilot_pane_2.png").similar(0.85),5):
+    click(Pattern("ppt_copilot_pane_2.png").similar(0.85).targetOffset(34,0))
     wait(2)
 
 click("ppt_title_subtitle_1.png")
