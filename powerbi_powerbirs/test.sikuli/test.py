@@ -3,6 +3,7 @@
 script_path = os.path.dirname(os.path.abspath(sys.argv[0])) 
 include_path = os.path.join(script_path, os.pardir, os.pardir, "!include", "util.sikuli")
 sys.path.append(include_path)
+import time
 import util
 reload(util)
 addImagePath(include_path)
@@ -74,6 +75,21 @@ if exists("green-x.png", 15):
     click("green-x.png")
 click("transform_data.png")
 click("close_apply.png")
+# Close & Apply does not hand the main window back at once: the Power Query
+# Editor stays on screen, blanked, while the queries apply, and the main window
+# is disabled (the editor is modal) until it closes. In App Tests run
+# 48942366166 (powerbi_powerbirs) Help was clicked ~7 s after Close & Apply with
+# the editor still up (step frames 037/038), so the click on the main ribbon's
+# Help tab did nothing and help_support.png was never shown. The editor was gone
+# by the FAILED frame, i.e. the app was busy, not hung; powerbi_powerbi passed
+# the same run because it reached Help ~14 s after Close & Apply. Wait for the
+# editor's own Close & Apply button to go (0.95 on the editor, 0.27 anywhere on
+# the main window) before touching the main window, and fail right here if the
+# editor never closes - that would be a real stall, not something to click past.
+close_apply_started = time.time()
+if not waitVanish("close_apply.png", 120):
+    raise FindFailed("powerbi: the Power Query Editor is still open 120 s after Close & Apply")
+Debug.user("powerbi: Power Query Editor closed %.1f s after Close & Apply" % (time.time() - close_apply_started))
 
 # Check "help".
 # Start from no Edge at all, so that any msedge.exe seen after the click is the
