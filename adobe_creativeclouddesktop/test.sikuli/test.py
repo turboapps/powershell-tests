@@ -91,6 +91,13 @@ assert(util.file_exists(os.path.join(util.desktop, "export.gif"), 5))
 if exists("try-later-button.png",10):
     click("try-later-button.png")
 type("q",Key.CTRL)
+# The Export As shortcut (Ctrl+Alt+Shift+W) sometimes also lands as Shift+Alt+W,
+# Photoshop's Linear Dodge blend-mode shortcut. That marks sample.PNG modified,
+# so Ctrl+Q asks "Save changes to the Adobe Photoshop document ...?" and Photoshop
+# stays open until check_running fails (App Tests 48884892122, line 97). The
+# export is already checked above, so answer No.
+if exists("ps-save-changes.png", 15):
+    type("n")
 wait(30)
 
 # Check if the session terminates.
