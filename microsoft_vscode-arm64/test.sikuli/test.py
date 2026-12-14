@@ -72,6 +72,19 @@ python_run = Pattern("run_1.png").similar(0.60).targetOffset(-28,0)
 if not exists(python_run, 120) and exists("python-extension-recommendation.png", 5):
     raise FindFailed("the Python extension is missing from this window - VS Code "
                      "is still recommending it, so no Run button was contributed")
+# The Run button appears before the Python extension can act on it. Until the
+# extension has picked an interpreter, a click on Run does nothing: in x64 run
+# 48921328242 Run was clicked while the status bar read "Activating
+# Extensions...", then "Discovering Python Interpreters", and no output ever came.
+# Wait for the interpreter ("Python 3.15 (ARM64)") in the status bar before
+# clicking. The image is just "(ARM64)", so a Python version bump doesn't break
+# it, and it sits on the right-aligned side of the status bar, where the commit
+# label can't shift it: 0.97-1.00 whenever it is there, at most 0.52 when it is
+# not (step frames of runs 48942363234, 48942366166, 48942368692).
+if not exists(Pattern("python_interpreter_arm64.png").similar(0.8), 180):
+    raise FindFailed("the Python extension never selected an interpreter (no "
+                     "'(ARM64)' in the status bar after 180 s) - Run does "
+                     "nothing until it has one")
 click(python_run)
 wait("result_python.png")
 type("w", Key.CTRL) # Python window.
@@ -104,14 +117,19 @@ click("tab_java.png")
 # beat activation. This line reads the same either side of it.
 wait("code_java_main.png")
 # The Run affordance appears before the Java extension pack has finished
-# activating ("Java: Activating..." / "Run: Importing projects"), and a run
-# started then produces no output at all. Give the first run a window, then click
-# Run again before failing.
+# activating ("Java: Activating..." / "Run: Importing projects"). A click then
+# is not lost: the run starts once the language server is ready, 41-131 s later
+# across 11 x64 CI runs. The old "re-click after 120 s" fallback fired on the
+# 131 s case, after the output was already there, and failed because the
+# Run button had changed state. Wait for "Java: Ready" in the status bar
+# (absent before it: <= 0.55; the x64 image scores 0.91 on arm64), then click
+# once.
 java_run = Pattern("run_1.png").similar(0.60).targetOffset(-28,0)
 wait(java_run,240)
+if not exists(Pattern("java_ready.png").similar(0.8), 300):
+    raise FindFailed("the Java extension never became ready (no 'Java: Ready' "
+                     "in the status bar after 300 s)")
 click(java_run)
-if not exists("result.png",120):
-    click(java_run)
 wait("result.png",240)
 type("w", Key.CTRL) # Jave window.
 wait(2)
@@ -134,6 +152,24 @@ if exists("remember-checkbox.png",10):
     click("remember-checkbox.png")
     type(Key.TAB)
     type(Key.SPACE)
+# Let the C# Dev Kit finish loading the solution before anything else. Until it
+# has, the editor Run button takes the click and does not run: in run
+# 48942368692 the status bar read "Loading projects" from the moment the folder
+# opened (01:13) through Run (01:14) to the failure (01:20), and no output came.
+# In the passing runs of the same sweep it read "Projects: 1" within seconds and
+# Run printed straight away. x64 waits on "Solution: Hello World.sln" (PR 284),
+# but on arm64 that label is up while the load is still running, next to the
+# "Loading projects" spinner, so it cannot tell the two states apart (the x64
+# image scored 0.89 on every loading frame of the failed run). Wait for
+# "Projects: 1" instead: 1.00 once loaded in both passing runs, at most 0.71
+# while loading (it partly matches the "projects" in "Loading projects").
+if not exists(Pattern("csharp_projects_loaded.png").similar(0.8), 600):
+    raise FindFailed("the C# Dev Kit never loaded Hello World.sln (no "
+                     "'Projects: 1' in the status bar after 600 s, still "
+                     "'Loading projects') - a C# run cannot start before it does")
+# The release announcement (below) opens as the load completes; let it land
+# before closing it.
+wait(5)
 # The C# Dev Kit opens its release-announcement markdown preview as the active
 # tab the first time it activates, and it sits in front of the code - runs
 # 34509070551, 34509081355 and 34509092247 all failed in this section with
@@ -180,16 +216,20 @@ if not exists("result.png",60):
     mouseMove(Location(960,400))
     wait(2)
     type(Key.F5, Key.CTRL)
-    # "Select debugger" opens with NO active row, so a bare Enter is a no-op;
-    # DOWN activates the suggested C# entry.
+    # Pick each quick-pick row by typing its text, never by DOWN. "Select
+    # debugger" has opened both with NO active row (a bare Enter was a no-op) and
+    # with the suggested "C#" row already active (run 48942368692), where DOWN
+    # chose "More Node.js options..." and no C# run started. Typing filters the
+    # list and activates the best match in either case; the exact label "C#"
+    # ranks above "More C# options..." and "Install an extension for C#...".
     if exists(Pattern("select-debugger.png").similar(0.70),60):
-        type(Key.DOWN)
+        paste("C#")
         wait(2)
         type(Key.ENTER)
-    # "Select Launch Configuration" follows, and opens with its first row already
-    # active, so DOWN moves on to "C#: Hello World".
+    # "Select Launch Configuration" follows; "C#: Hello World" is the entry
+    # observed to actually print (x64).
     if exists(Pattern("select-launch-config.png").similar(0.70),60):
-        type(Key.DOWN)
+        paste("C#: Hello World")
         wait(2)
         type(Key.ENTER)
 wait(Pattern("result.png").similar(0.80),240)
