@@ -26,7 +26,10 @@ GOOGLE_URL = "https://www.google.com/?hl=en"
 
 # Test of `turbo run`.
 wait("chrome_window.png",120)
-run("turbo stop test")
+# Confirm the stop took effect: a `test` window left behind covers every window
+# opened later and takes their Alt+F4 (App Tests run 48942366166, see
+# util.stop_session).
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "Chromium.lnk"))

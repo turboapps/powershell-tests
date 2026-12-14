@@ -493,6 +493,46 @@ def check_stopped(name="test"):
             assert "Running" not in line, "session %s is still running: %s" % (name, line.strip())
             return
 
+# Stop the named session with `turbo stop` and check that it ended.
+#
+# A bare run("turbo stop test") is fire-and-forget: nothing looks at what the
+# stop did. In App Tests run 48942366166 (chromium_chromium, xvm 26.12.12.1585)
+# the container logged RpcMessage "StopContainer" 33 s after the `turbo run`,
+# `turbo stop` printed "[FTL] Error: Could not send the stop command to session
+# test#..." and returned -1, and Chromium stayed up for another 158 s, until a
+# later Alt+F4 happened to land on it. Its New Tab window sat on top of every
+# window the test opened afterwards, covered Google's "Reject all", took the
+# test's last Alt+F4, and the test failed in check_running() at the end, against
+# the other session, with nothing pointing at the stop. On the two passing runs
+# of the same build (48942363234, 48942368692) `turbo stop test` returned 0 and
+# Chromium exited 1.6 s and 2.2 s after StopContainer.
+#
+# The stop is issued once and never retried: a session that ignores `turbo
+# stop` is a product finding, so the test fails here, naming the stop. The exit
+# code alone does not decide it, because "Could not send the stop command" also
+# shows up when the session had already gone away (lightroomclassic, canary);
+# the session listing does. A `run` session (diagnostic runs) stays listed as
+# stopped, which check_stopped() counts as ended too.
+def stop_session(name="test", timeout=30, poll=2):
+    output = run("turbo stop " + name)
+    started = time.time()
+    while True:
+        listing = run("turbo sessions")
+        running = [l.strip() for l in listing.splitlines()
+                   if name in l.split() and "Running" in l]
+        waited = int(time.time() - started)
+        if not running:
+            Debug.user("stop_session: %s ended %d s after turbo stop" % (name, waited))
+            return
+        if waited >= timeout:
+            break
+        time.sleep(poll)
+    Debug.user("stop_session: %s still Running %d s after turbo stop\n"
+               "turbo stop %s returned:\n%s\nturbo sessions:\n%s"
+               % (name, timeout, name, output.strip(), listing.strip()))
+    raise Exception("session %s still Running %d s after `turbo stop %s`: %s"
+                    % (name, timeout, name, running[0]))
+
 # Close the application window with its close keystroke and check that it took.
 #
 # `type(Key.F4, Key.ALT)` is fire-and-forget: SikuliX logs the chord as sent and
