@@ -5,6 +5,8 @@ import util
 reload(util)
 addImagePath(include_path)
 
+import time
+
 setAutoWaitTimeout(60)
 
 util.pre_test()
@@ -39,8 +41,39 @@ closeApp("Command Prompt")
 # doesn't break the launch again.
 run("explorer " + util.get_shortcut_path_by_prefix(util.start_menu, "Adobe Animate"))
 wait("animate-launched.png",120)
-if exists("new-to-animate.png"):
-    click(Pattern("new-to-animate.png").targetOffset(-50,12))
+# Animate 2027 can show two first-run dialogs over the home screen, and they
+# come late: "New to Animate?" more than 80 s after the window appears, then
+# "What's new in Animate" over the Canvas tile (App Tests 48884892122 and its
+# rerun 48942223413). A single exists() check missed the first, and nothing
+# handled the second. Dismiss either one as it appears, and go on only once
+# the Canvas tile has stayed visible with no dialog for two checks in a row.
+deadline = time.time() + 300
+settled = 0
+while settled < 2:
+    if time.time() > deadline:
+        raise FindFailed("Animate's home screen (canvas.png) did not settle within "
+                         "300 s of launch")
+    # Click the match exists() found, then wait for that dialog to close:
+    # Animate is busy at this point and "New to Animate?" stayed up for 20+ s
+    # after its No click (rerun 48952331620), so a re-check saw it again and a
+    # second click went looking for it after it had gone.
+    new_to = exists(Pattern("new-to-animate.png").targetOffset(-50,12), 0)
+    whats_new = None if new_to else exists("whats-new-animate.png", 0)
+    if new_to:
+        click(new_to)
+        if not waitVanish("new-to-animate.png", 90):
+            raise FindFailed("'New to Animate?' did not close within 90 s of clicking No")
+        settled = 0
+    elif whats_new:
+        click(Pattern("whats-new-close.png").similar(0.9))
+        if not waitVanish("whats-new-animate.png", 90):
+            raise FindFailed("'What's new in Animate' did not close within 90 s of clicking X")
+        settled = 0
+    elif exists("canvas.png", 0):
+        settled += 1
+    else:
+        settled = 0
+    wait(5)
 
 # Basic operations.
 wait("canvas.png")
