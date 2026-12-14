@@ -38,16 +38,19 @@ wait(2)
 type(Key.ENTER)
 util.console_sign_in(credentials)
 wait(5)
-paste("turbo pull xvm")
+# Chain turbo try onto turbo pull xvm so it cannot start (or be pasted into the
+# running pull) before the pull ends. In App Tests run 48884892122 the pull was
+# still running with no output 83 s after its Enter; the separately pasted
+# turbo try never echoed and the 60 s pgsql_ready wait expired (line 50).
+# 600 s is a ceiling covering a slow xvm pull plus a cold image pull, as in
+# postgresql_postgresql; the wait returns as soon as the prompt appears.
+paste('turbo pull xvm && turbo try postgresql/postgresql --using=pgvector/pgvector --startup-file=cmd --working-dir=C:\pgsql --mount C:\pg-data --name="test" ' + extra)
 wait(2)
 type(Key.ENTER)
 wait(10)
-paste('turbo try postgresql/postgresql --using=pgvector/pgvector --startup-file=cmd --working-dir=C:\pgsql --mount C:\pg-data --name="test" ' + extra)
-wait(2)
-type(Key.ENTER)
-wait(10)
-setAutoWaitTimeout(60)
+setAutoWaitTimeout(600)
 wait("pgsql_ready.png")
+setAutoWaitTimeout(60)
 click("pgsql_ready.png")
 wait(2)
 paste("run-postgre-sql.bat")
