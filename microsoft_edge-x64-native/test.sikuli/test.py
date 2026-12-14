@@ -15,8 +15,11 @@ save_location = os.path.join(util.desktop, "print.pdf")
 # Search" button (webpage.png) and a newer one with "Create images / Ask about
 # files / Brainstorm" chips and no such button. The header strip (Gmail,
 # Images, apps, Sign in) is on both. 0.85 because Edge's own new-tab page,
-# which has a Sign in button too, scores 0.70 against it.
-google_anchors = [Pattern("google_header.png").similar(0.85), Pattern("webpage.png").similar(0.60)]
+# which has a Sign in button too, scores 0.70 against it. The button fallback
+# needs 0.80: at 0.60 it matched the "...AI tools from Google" footer line of
+# the new homepage (scores 0.58-0.60, y=991 on a 1080 px screen) while the
+# window was still painting (run 48942368692, 2026-12-12).
+google_anchors = [Pattern("google_header.png").similar(0.85), Pattern("webpage.png").similar(0.80)]
 
 # Edge is installed natively; the executor launched it in a base container named
 # "test" and recorded the command line in launch.txt (NativeTest.ps1 Start-NativeApp).
@@ -82,8 +85,15 @@ if App("Edge").isRunning(10):
     util.close_app("Edge")
 util.wait_app_quiet("msedge.exe")
 launch("https://google.com/")
-# To gain focus: blank page below the anchor, never the header links.
-click(wait_google().getTarget().offset(0, 200))
+# To gain focus: click blank page 200 px below the header strip (top right,
+# empty below it on both homepages), never the header links. The header can
+# still be painting when wait_google() returns the button, so look for it
+# again. The target is clamped above the taskbar so it never leaves the screen.
+anchor = wait_google()
+anchor = exists(google_anchors[0], 5) or anchor
+focus = anchor.getTarget().offset(0, 200)
+screen = anchor.getScreen()
+click(Location(focus.x, min(focus.y, screen.getY() + screen.getH() - 100)))
 wait(5)
 type("p", Key.CTRL)
 wait("print_window.png")
