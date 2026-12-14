@@ -5,6 +5,7 @@ import util
 reload(util)
 addImagePath(include_path)
 
+import time
 setAutoWaitTimeout(60)
 project_path = os.path.join(util.desktop, "ghidra-test")
 project_path_headless = os.path.join(util.desktop, "ghidra-test-headless")
@@ -66,7 +67,26 @@ click("new_project_finish.png")
 
 wait("new_project_created.png")
 type("i")
-wait("import_location.png")
+chooser = wait("import_location.png")
+# The chooser opens on C:\Users\admin with an empty file list and fills it in the
+# background. If the path and Enter go in before that finishes, Ghidra resolves
+# only the file name against C:\Users\admin ("File does not exist: C:\Users\admin\
+# HelloWorld.exe", line 74; full-suite runs 48884892122, 48942363234, 48942366166,
+# 48942368692). Wait until the list area above "Filename:" has content.
+def chooser_list_loaded(anchor):
+    img = SCREEN.capture(Region(anchor.x + 20, anchor.y - 400, 600, 380)).getImage()
+    dark = 0
+    for y in range(0, img.getHeight(), 4):
+        for x in range(0, img.getWidth(), 4):
+            rgb = img.getRGB(x, y)
+            if max((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF) < 200:
+                dark += 1
+    return dark > 50
+deadline = time.time() + 120
+while not chooser_list_loaded(chooser):
+    if time.time() > deadline:
+        raise FindFailed("Import file chooser did not list C:\\Users\\admin within 120 s")
+    wait(1)
 type(import_path + Key.ENTER)
 # Ghidra 12.2 reworked this dialog ("Program Name" -> "Name", destination "/"
 # instead of "ghidra-test:/", new "Mirror Filesystem" row), so the image was
