@@ -48,7 +48,19 @@ wait(5)
 paste("turbo pull xvm")
 wait(2)
 type(Key.ENTER)
-wait(10)
+# Wait for turbo pull xvm to finish before typing the next command.
+#
+# A fixed wait(10) used to stand in for the pull. In App Tests run 48884892122
+# (pgvector, line 50) the pull was still running, with no output at all, 83 s
+# after its Enter: the turbo try pasted behind it never echoed, and the 60 s
+# wait for the container prompt ran out on a console that was still pulling.
+# pull_complete.png is the pull's own "Pull complete" line; it scores 0.995+
+# once the pull is done and at most 0.57 on every frame before that, hence 0.85.
+# 600 s is a ceiling, not a delay: the wait returns as soon as the line appears.
+# A pull that errors out never prints it, so the test fails here, at the cause.
+pull_started = time.time()
+wait(Pattern("pull_complete.png").similar(0.85), 600)
+Debug.user("turbo pull xvm finished %d s after Enter" % (time.time() - pull_started))
 paste('turbo try postgresql/postgresql --startup-file=cmd --working-dir=C:\pgsql --mount C:\pg-data --name="test" ' + extra)
 wait(2)
 type(Key.ENTER)
