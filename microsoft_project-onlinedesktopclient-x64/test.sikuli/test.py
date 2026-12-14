@@ -17,10 +17,15 @@ password = credentials.get("password")
 
 # Test of `turbo run`.
 click(Pattern("office_signin.png").targetOffset(-113,128))
-wait("office_signin_email.png")
-paste(username)
-wait(2)
-type(Key.ENTER)
+# Anchor on the sign-in page furniture, not the address field's wording.
+# Microsoft rotates that wording per page load and between days: "Email or
+# phone" as a placeholder in the field (two renderings of it, so this test's
+# crop was recaptured on 10-30), or "Email or phone, including Gmail and iCloud"
+# drawn under the field (App Tests run 49406597248 died here on that one, with
+# the page painted and the field focused; the crop scored 0.42). util.office_signin_address waits
+# for "No account? Create one!" / Next, which every variant shares, and checks
+# the address page actually went away.
+util.office_signin_address(username, "office_signin_password.png")
 wait("office_signin_password.png")
 paste(password)
 wait(2)
@@ -44,8 +49,7 @@ run("turbo stop test")
 run("explorer " + os.path.join(util.start_menu, "Project.lnk"))
 if exists("office_signin.png"):
     click(Pattern("office_signin.png").targetOffset(-113,128))
-    wait("office_signin_email.png")
-    type(username + Key.ENTER)
+    util.office_signin_address(username, "office_signin_password.png")
 if exists("office_signin_password.png",10):
     type(password + Key.ENTER)
 if exists("privacy-close.png",10):
