@@ -77,7 +77,19 @@ wait("file_location.png")
 paste(os.path.join(script_path, os.pardir, "resources", "sample.png"))
 type(Key.ENTER)
 wait(5)
-type("w", Key.ALT + Key.CTRL + Key.SHIFT)
+# Open Export As from the File menu, not with its Ctrl+Alt+Shift+W shortcut.
+# Photoshop 2027 handles that chord unreliably: sometimes it also applies
+# Shift+Alt+W (the Linear Dodge blend mode) when a layer is already selected,
+# marking sample.PNG modified so Ctrl+Q stops at "Save changes?"
+# (creativeclouddesktop line 97, App Tests 48884892122, 48942363234,
+# 48942366166), and sometimes it opens no dialog at all (adobe_photoshop
+# line 61, 48942368692). ps-menu-export.png and ps-menu-export-as.png are the
+# menu items; each scores ~0.81 on the other ("Export" / "Export As..."), so
+# both are required at 0.9 (they come from JPEG step frames,
+# which read ~0.03 lower than the live screen). "File" sits 5 px left of the menu-bar anchor.
+click(Pattern("photoshop-menu-bar.png").targetOffset(-5,0))
+click(Pattern("ps-menu-export.png").similar(0.9))
+click(Pattern("ps-menu-export-as.png").similar(0.9))
 wait("export-button.png")
 click("export-format-drop.png")
 click(Pattern("format-select.png").targetOffset(-46,53))
@@ -91,11 +103,10 @@ assert(util.file_exists(os.path.join(util.desktop, "export.gif"), 5))
 if exists("try-later-button.png",10):
     click("try-later-button.png")
 type("q",Key.CTRL)
-# The Export As shortcut (Ctrl+Alt+Shift+W) sometimes also lands as Shift+Alt+W,
-# Photoshop's Linear Dodge blend-mode shortcut. That marks sample.PNG modified,
-# so Ctrl+Q asks "Save changes to the Adobe Photoshop document ...?" and Photoshop
-# stays open until check_running fails (App Tests 48884892122, line 97). The
-# export is already checked above, so answer No.
+# Should anything still leave sample.PNG modified, Ctrl+Q asks "Save changes to
+# the Adobe Photoshop document ...?" and Photoshop stays open until check_running
+# fails (App Tests 48884892122, line 97, when Export As was opened by shortcut).
+# The export is already checked above, so answer No.
 if exists("ps-save-changes.png", 15):
     type("n")
 wait(30)

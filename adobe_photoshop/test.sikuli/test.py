@@ -57,7 +57,19 @@ wait("file_location.png")
 paste(os.path.join(script_path, os.pardir, "resources", "sample.png"))
 type(Key.ENTER)
 wait(5)
-type("w", Key.ALT + Key.CTRL + Key.SHIFT)
+# Open Export As from the File menu, not with its Ctrl+Alt+Shift+W shortcut.
+# Photoshop 2027 handles that chord unreliably: sometimes it also applies
+# Shift+Alt+W (the Linear Dodge blend mode) when a layer is already selected,
+# marking sample.PNG modified so Ctrl+Q stops at "Save changes?"
+# (creativeclouddesktop line 97, App Tests 48884892122, 48942363234,
+# 48942366166), and sometimes it opens no dialog at all (adobe_photoshop
+# line 61, 48942368692). ps-menu-export.png and ps-menu-export-as.png are the
+# menu items; each scores ~0.81 on the other ("Export" / "Export As..."), so
+# both are required at 0.9 (they come from JPEG step frames,
+# which read ~0.03 lower than the live screen). "File" sits 5 px left of the menu-bar anchor.
+click(Pattern("photoshop-menu-bar.png").targetOffset(-5,0))
+click(Pattern("ps-menu-export.png").similar(0.9))
+click(Pattern("ps-menu-export-as.png").similar(0.9))
 wait("export-button.png")
 click("export-format-drop.png")
 click(Pattern("format-select.png").targetOffset(-46,53))
