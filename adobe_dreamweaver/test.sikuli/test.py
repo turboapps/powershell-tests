@@ -108,10 +108,18 @@ type(Key.ENTER)
 wait("code.png",20)
 
 # Check "help".
+# F1 opens Edge on https://helpx.adobe.com/dreamweaver/desktop.html. When Adobe
+# asks to confirm the account first, clicking "Sign in" goes through an IMS
+# redirect that can take more than 15 s, and the page then lands on the same
+# URL with "#access_token=..." appended.
+# help_url.png is "https://helpx.adobe.com/dreamweaver/" from the address bar,
+# which both branches show. The old crop read "https://helpx.adobe.com/support/
+# dreamweaver.", a URL the page no longer uses. It matched only on the shared
+# prefix, close to the 0.7 threshold (0.72-0.75 on a loaded page).
 type(Key.F1)
 if exists("help-sign-in.png",30):
     click("help-sign-in.png")
-wait("help_url.png",15)
+wait(Pattern("help_url.png").similar(0.80), 180)
 util.close_app("Edge")
 wait(10)
 type("q", Key.CTRL)
