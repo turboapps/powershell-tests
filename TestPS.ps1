@@ -73,7 +73,10 @@ try {
     # Filter out error lines that may result in a false negative failure of the sikulix test
     $filteredContent = $fileContent | Where-Object { $_ -notmatch "RobotDesktop" }
     $filteredContent = $filteredContent | Where-Object { $_ -notmatch "Mouse: not useable" }
-    $ErrorResultLine = $filteredContent | Select-String "error"  # Search for a line containing "error"
+    # Only SikuliX's "[error]" lines (or "ERROR:" from the ollama executors) count;
+    # a test's own output that merely contains "error" (php_php's "<urlopen error
+    # ...>" retry line) is not a failure. Same pattern as Write-TestDoneMarker.
+    $ErrorResultLine = $filteredContent | Select-String '^\s*\[error\]|^ERROR:'
    
     # If an error line was found in the sikulix test log consider the test a failure
     if ($ErrorResultLine -or (-not $fileContent)) {

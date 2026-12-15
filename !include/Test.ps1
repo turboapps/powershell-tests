@@ -992,9 +992,15 @@ public class SikuliConsole {
 # PrepareTest removes stale markers at the start of each run.
 #
 # The verdict is the one Invoke-AppTest.ps1 reaches from the same evidence: a
-# missing test log, a non-zero sikulix exit code, or any line of the test log
-# containing "error" (SikuliX's "[error] script [ test ] stopped with error")
-# is a failure. What the marker cannot see is the CI harness's own crash-dump
+# missing test log, a non-zero sikulix exit code, or a test-log line that starts
+# with SikuliX's "[error]" tag ("[error] script [ test ] stopped with error in
+# line N", FindFailed, an off-screen click) or with "ERROR:" (what the ollama
+# executors write when their check throws) is a failure. A line that merely
+# contains "error" is not: php_php's Debug.user retry line "... not answering
+# yet: <urlopen error [Errno 10061] Connection refused>", logged while it polls
+# the port it just started, failed a run whose script passed (applab run
+# 48942366166). Keep the pattern in step with Invoke-AppTest.ps1's.
+# What the marker cannot see is the CI harness's own crash-dump
 # gate, which runs after the executor returns and can still fail a run whose
 # script passed.
 function Write-TestDoneMarker {
@@ -1009,7 +1015,7 @@ function Write-TestDoneMarker {
     } elseif ($exitCode -ne 0) {
         $reason = "sikulix exit $exitCode"
     } else {
-        $errorLine = Select-String -Path $logFile -Pattern "error" -SimpleMatch | Select-Object -First 1
+        $errorLine = Select-String -Path $logFile -Pattern '^\s*\[error\]|^ERROR:' | Select-Object -First 1
         if ($errorLine) {
             $reason = "test log: $($errorLine.Line.Trim())"
         }
