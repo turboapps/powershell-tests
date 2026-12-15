@@ -433,6 +433,32 @@ PASSKEY_SKIP = "passkey_skip.png" if os.path.exists(
 # that region.
 PASSKEY_PRIMARY = "passkey_primary_left.png"
 
+# The card has two layouts. The older one leads with a wand illustration
+# (passkey_prompt.png). The newer one, seen from 2026-12-12 in nl (a full-bleed
+# photo behind the card, "De veiligere, eenvoudigere manier om je aan te
+# melden", Overslaan / Een passkey instellen), has no wand: the wand scored
+# 0.35 on it, so the card was never recognised and the sign-in waited out its
+# whole budget behind it (App Tests 48942366166 x64-nl, 49440938179 nl).
+# Instead it lists three features, each with a line icon, and the first icon -
+# a shield with a check - is the same in every language. passkey_prompt_shield.png
+# is that icon, cropped 1:1 from the nl failure screenshot; it scores 0.98-1.00
+# on the card and at most 0.39 anywhere else in Reader or the sign-in host. The
+# button row sits inside the same card region below it, so click_passkey_skip
+# works from either anchor; the blind offsets are measured from the wand and
+# are only used with it.
+PASSKEY_WAND = "passkey_prompt.png"
+PASSKEY_SHIELD = Pattern("passkey_prompt_shield.png").similar(0.85)
+
+def find_passkey_card(seconds):
+    """(match, is_wand) for the passkey interstitial, or (None, False)."""
+    wand = exists(PASSKEY_WAND, seconds)
+    if wand:
+        return wand, True
+    shield = exists(PASSKEY_SHIELD, 0)
+    if shield:
+        return shield, False
+    return None, False
+
 # A target worked out from an offset can fall off the screen when the anchor
 # behind it is a stray match, and SikuliX then logs "[error] Location: outside
 # any screen" - which fails the run even though nothing was clicked. In App
@@ -563,7 +589,7 @@ def find_password_box():
 def signin_anchored():
     return (exists(LOGIN_GOOGLE, 0) or exists("adobe_signin_logo.png", 0)
             or exists(LOGIN_PASSWORD, 0) or exists(LOGIN_PASSWORD_EYE, 0)
-            or exists("passkey_prompt.png", 0))
+            or exists(PASSKEY_WAND, 0) or exists(PASSKEY_SHIELD, 0))
 
 def signin_visible():
     return signin_anchored()
@@ -664,8 +690,11 @@ def wait_signed_in(timeout=240):
             click(skip)
             wait(3)
             continue
-        passkey = exists("passkey_prompt.png", 1)
+        passkey, is_wand = find_passkey_card(1)
         if passkey:
+            if not is_wand and tried == 0 and scrolled == 0:
+                Debug.user("passkey: card without the wand (shield layout) at (%d,%d)"
+                           % (passkey.x, passkey.y))
             anchor = passkey.getTarget()
             if click_passkey_skip(anchor):
                 wait(3)
@@ -680,7 +709,7 @@ def wait_signed_in(timeout=240):
                 scrolled += 1
                 wait(2)
                 continue
-            if tried < len(PASSKEY_SKIP_OFFSETS):
+            if is_wand and tried < len(PASSKEY_SKIP_OFFSETS):
                 click_on_screen(anchor.offset(*PASSKEY_SKIP_OFFSETS[tried]))
                 tried += 1
                 wait(3)
@@ -722,6 +751,9 @@ for attempt in range(2):
         break
 if not signed_in:
     signed_in = account_icon(30) is not None
+if not signed_in and find_passkey_card(0)[0]:
+    assert False, ("Adobe sign-in did not complete: the passkey interstitial "
+                   "could not be dismissed (no Skip button found on the card)")
 assert signed_in, "Adobe sign-in did not complete: the account icon never appeared"
 
 # Quit the application. After sign-in a hidden helper window (the sign-in
