@@ -45,7 +45,8 @@ def enter_field(target, text, what, is_path=True, attempts=3):
         click(target)
         wait(0.5)
         type("a", Key.CTRL)
-        util.paste_text(text)
+        # PROBE (not for merge): drop the leading "C:" on the first attempt, as run 49440933503 did.
+        util.paste_text(text[2:] if attempt == 0 and text[1:2] == ":" else text)
         got = field_text(target)
         if same_text(got, text, is_path):
             return
