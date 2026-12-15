@@ -5,6 +5,7 @@ include_path = os.path.join(script_path, os.pardir, os.pardir, "!include", "util
 sys.path.append(include_path)
 import util
 reload(util)
+import time
 addImagePath(include_path)
 
 setAutoWaitTimeout(20)
@@ -24,11 +25,11 @@ credentials = util.get_credentials(os.path.join(script_path, os.pardir, "resourc
 username = credentials.get("username")
 password = credentials.get("password")
 
-# Test of `turbo run` and log in. The Microsoft sign-in prompt does not appear
-# when the VM is already signed in, so only run the sign-in steps if it shows;
-# otherwise carry on. (If the app is genuinely not signed in and thus not
-# functional, a later step fails.)
-if exists("office_signin.png",120):
+# Sign in through Office's "Sign in to set up Office" dialog (office_signin.png),
+# which the caller has already seen on screen. The first launch below uses it,
+# and so does OneNote when it comes up behind its own sign-in card (see the
+# OneNote block).
+def office_sign_in():
     click(Pattern("office_signin.png").targetOffset(-114,106))
     # util.office_signin_address confirms the address actually went in. A bare
     # paste + ENTER does not: in App Tests run 35935367711 the ENTER here was
@@ -52,6 +53,13 @@ if exists("office_signin.png",120):
         type(Key.ENTER)
     if exists("privacy-close.png",20):
         click("privacy-close.png")
+
+# Test of `turbo run` and log in. The Microsoft sign-in prompt does not appear
+# when the VM is already signed in, so only run the sign-in steps if it shows;
+# otherwise carry on. (If the app is genuinely not signed in and thus not
+# functional, a later step fails.)
+if exists("office_signin.png",120):
+    office_sign_in()
 wait(10) # wait for welcome window to go away
 wait("word_window.png",15)
 type(Key.F4, Key.ALT)
@@ -476,8 +484,105 @@ util.check_running(12, 5) # retry 12 times and delay 5s
 
 
 # OneNote.
+#
+# OneNote normally opens straight into "Select notebooks to open"
+# (onenote-launched.png): it finds the account Word signed in with. Sometimes
+# it does not, and then it stops on its own "Getting things ready for you! Sign
+# in to access your app" card with a Sign In button, and waits there for good.
+# App Tests run 49406582922 sat on that card for the whole 60 s and failed
+# here, with the same Office image (16.0.20625.20206) that went straight to
+# the picker in o365business 49406576873 and o365proplus 48942363234 and
+# 49422456899. Why OneNote sometimes misses the account is not known: the
+# device-registration "Done" dialog after the first sign-in was missing in
+# both the failure and 49422456899, so it is not that.
+#
+# microsoft_onenote-x64 meets the same card on every first launch and gets past
+# it the same way each time: Alt+F4 closes the card, and OneNote's main window
+# then shows Office's "Sign in to set up Office" dialog, the same dialog
+# office_sign_in() handles above. So close the card and sign in there.
+#
+# onenote_signin_card.png is the card's logo, heading and "Sign in to access
+# your app" line. It scores 0.96 on the waiting card and 0.46 on the "Please
+# stay online while we load your app" card that OneNote shows when it does find
+# the account and moves on by itself. Anywhere else it scores 0.26 or less. The
+# card's blue Sign In button is not a usable anchor, because the "Sign in"
+# button of "Sign in to set up Office" matches it at 0.80-0.88.
+ONENOTE_CARD = "onenote_signin_card.png"
+
+def wait_onenote_start(timeout=90):
+    """Which state OneNote's launch settles into: "launched" (notebook
+    picker), "card" (the sign-in card) or None."""
+    started = time.time()
+    while time.time() - started < timeout:
+        if exists("onenote-launched.png", 5):
+            return "launched"
+        if exists(ONENOTE_CARD, 0):
+            Debug.user("OneNote: sign-in card after %d s" % (time.time() - started))
+            return "card"
+    return None
+
+def foreground_window():
+    try:
+        return App.focusedWindow()
+    except:
+        return None
+
+# Alt+F4 has to reach the card. When the desktop has the focus, Alt+F4 opens
+# "Shut Down Windows" instead (microsoft_onenote-x64 runs 39286024146 and
+# 39293528950). App.focusedWindow() is then the whole screen, which contains
+# everything, so also require a window no bigger than the card (~485x300).
+def card_is_foreground(card):
+    win = foreground_window()
+    if win is None:
+        return False
+    return (win.getW() < 1000 and win.getH() < 800
+            and win.getX() <= card.getX() and win.getY() <= card.getY()
+            and win.getX() + win.getW() >= card.getX() + card.getW()
+            and win.getY() + win.getH() >= card.getY() + card.getH())
+
 run("explorer " + os.path.join(util.start_menu, "OneNote.lnk"))
-wait("onenote-launched.png",60)
+onenote_start = wait_onenote_start()
+if onenote_start is None:
+    raise FindFailed("OneNote showed neither the notebook picker nor its sign-in card in 90 s")
+if onenote_start == "card":
+    card = exists(ONENOTE_CARD, 0)
+    if card is None:
+        raise FindFailed("OneNote's sign-in card went away before it could be closed")
+    if not card_is_foreground(card):
+        Debug.user("OneNote sign-in card: not the foreground window (%s), clicking it" % foreground_window())
+        # A blank spot of the card, between its text and the Sign In button.
+        click(card.getTarget().offset(0, 110))
+        wait(1)
+        if not card_is_foreground(card):
+            raise FindFailed("the OneNote sign-in card is not the foreground window after clicking it (foreground: %s)"
+                             % foreground_window())
+    type(Key.F4, Key.ALT)
+    # Office's dialog comes up over OneNote's main window. If OneNote finds the
+    # account by then, it goes to the notebook picker instead.
+    started = time.time()
+    while True:
+        if exists("office_signin.png", 5):
+            Debug.user("OneNote: 'Sign in to set up Office' after closing the card, %d s" % (time.time() - started))
+            office_sign_in()
+            break
+        if exists("onenote-launched.png", 0):
+            Debug.user("OneNote: notebook picker after closing the card, %d s" % (time.time() - started))
+            break
+        if time.time() - started >= 60:
+            raise FindFailed("OneNote: no Office sign-in dialog and no notebook picker 60 s after closing the sign-in card")
+    # OneNote stays on "Loading... Please wait" until the device registration
+    # "Done" button is clicked (microsoft_onenote-x64 run 47911686629), and
+    # that dialog can come later than the 15 s office_sign_in() gives it.
+    started = time.time()
+    while not exists("onenote-launched.png", 5):
+        if exists("device-reg-done.png", 0):
+            Debug.user("OneNote: device registration Done dialog, clicking it")
+            click("device-reg-done.png")
+        elif exists("privacy-close.png", 0):
+            Debug.user("OneNote: privacy dialog, closing it")
+            click("privacy-close.png")
+        if time.time() - started >= 120:
+            raise FindFailed("OneNote: no notebook picker 120 s after signing in from its sign-in card")
 if exists("notebooks-cancel.png",15):
     click("notebooks-cancel.png")
 if exists("onenote_not_now.png",15):
