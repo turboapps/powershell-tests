@@ -490,11 +490,11 @@ util.check_running(12, 5) # retry 12 times and delay 5s
 # it does not, and then it stops on its own "Getting things ready for you! Sign
 # in to access your app" card with a Sign In button, and waits there for good.
 # App Tests run 49406582922 sat on that card for the whole 60 s and failed
-# here. In that run the Word sign-in never showed "Account added to this
-# device" after Yes on "Sign in to all apps and websites on this device?" (it
-# went straight to "Getting Office ready for you"). In the passes on either
-# side of it (o365business 49406576873, o365proplus 48942363234) the Done
-# dialog came and OneNote went straight in.
+# here, with the same Office image (16.0.20625.20206) that went straight to
+# the picker in o365business 49406576873 and o365proplus 48942363234 and
+# 49422456899. Why OneNote sometimes misses the account is not known: the
+# device-registration "Done" dialog after the first sign-in was missing in
+# both the failure and 49422456899, so it is not that.
 #
 # microsoft_onenote-x64 meets the same card on every first launch and gets past
 # it the same way each time: Alt+F4 closes the card, and OneNote's main window
