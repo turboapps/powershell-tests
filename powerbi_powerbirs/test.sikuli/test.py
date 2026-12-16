@@ -71,8 +71,15 @@ click(Pattern("data_financials.png").targetOffset(-40,2))
 click(Pattern("data_details.png").targetOffset(-45,-14))
 click(Pattern("data_details.png").targetOffset(-45,10))
 wait(5)
-if exists("green-x.png", 15):
-    click("green-x.png")
+# green-x.png is a white X on a green button. Since Power BI moved to a dark
+# title bar, the main window's own white close X scores 0.84 against it at the
+# default 0.7 similarity: App Tests runs 49644852912 and 49723164188 clicked
+# (1898,18), Power BI asked "Do you want to save your changes?", and the test
+# died later at close_apply.png. Require a near-exact match so only the real
+# green button is clicked.
+green_x = Pattern("green-x.png").similar(0.95)
+if exists(green_x, 15):
+    click(green_x)
 click("transform_data.png")
 click("close_apply.png")
 # Close & Apply does not hand the main window back at once: the Power Query
