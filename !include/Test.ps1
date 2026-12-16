@@ -68,9 +68,15 @@ function PrepareTest {
     # Reset client config
     turbo config --reset
 
-    # Pull the base and xvm images from hub.turbo.net
-    turbo pull /xvm --format=json
-    turbo pull base --format=json
+    # Pull the base and xvm images from hub.turbo.net. A failed pull here is an
+    # environment fault (hub.turbo.net or the network), not the app's: say so now
+    # rather than letting the test fail later on a container that cannot start.
+    foreach ($harnessImage in @('/xvm', 'base')) {
+        turbo pull $harnessImage --format=json
+        if ($global:LASTEXITCODE -ne 0) {
+            Stop-TestOnInfraFailure -image $image -kind 'pull' -detail "turbo pull $harnessImage exited $global:LASTEXITCODE before the test started"
+        }
+    }
 
     # Point to the specified Turbo Server and log in.
     if ([string]::IsNullOrWhiteSpace($domain)) {
@@ -91,7 +97,7 @@ function PrepareTest {
         # images that never came from $domain.
         if (-not (Connect-TurboServer -Server $domain -Credential $credential)) {
             Write-Host "Could not sign in to $domain; is it reachable from this machine?"
-            Exit 1
+            Stop-TestOnInfraFailure -image $image -kind 'hub-signin' -detail "could not sign in to $domain before the test started"
         }
     } else {
         turbo config --domain $domain
@@ -99,8 +105,14 @@ function PrepareTest {
     }
 
     # Pull test related images. There won't be test under full isolation, so no need to pull clean.
-    turbo pull sikulix/sikulixide --format=json
-    turbo pull oracle/jre-x64 --format=json
+    # These come from the server signed in to above; without them StartTest's sikulixide
+    # container cannot start, so a failed pull ends the run here with an infra marker.
+    foreach ($harnessImage in @('sikulix/sikulixide', 'oracle/jre-x64')) {
+        turbo pull $harnessImage --format=json
+        if ($global:LASTEXITCODE -ne 0) {
+            Stop-TestOnInfraFailure -image $image -kind 'pull' -detail "turbo pull $harnessImage exited $global:LASTEXITCODE before the test started"
+        }
+    }
 
     # From here on every container's VM logs are captured as they appear,
     # including those of `try` sessions the client deletes when they end. See
@@ -152,6 +164,10 @@ function PullTurboImage {
         if ($global:LASTEXITCODE -eq 0) { return }
         Write-Host "turbo pull $image failed with exit code $global:LASTEXITCODE (attempt $attempt of $attempts)"
     }
+    # Not fatal (the launch resumes the .downloadpart), but a stable line the CI harness can
+    # surface next to a later failure: a test that then times out in its first wait was
+    # most likely still downloading, not broken.
+    Write-Host "infra-pull-degraded: turbo pull $image failed $attempts times; the test's launch will have to download it"
     Write-Warning "turbo pull $image failed $attempts times; the test's launch will have to download it"
 }
 
@@ -986,6 +1002,26 @@ public class SikuliConsole {
 
 }
 
+# End the run on an infrastructure failure the executor itself can see (the
+# harness images would not pull, the Turbo Server would not sign us in). Writes
+# the same TEST-DONE-FAIL marker as Write-TestDoneMarker with a reason that
+# starts with "infra-<kind>:" so the CI harness (applab Invoke-AppTest.ps1,
+# which classes its own findings the same way, eg infra-no-desktop) can report
+# the job as an environment fault rather than an app or test defect. Before
+# this the run either exited 1 with no marker (sign-in) or carried on and
+# failed later in the test with a misleading FindFailed (pull).
+function Stop-TestOnInfraFailure {
+    param (
+        [string]$image,
+        [string]$kind,
+        [string]$detail
+    )
+    $reason = "infra-${kind}: $detail"
+    "$image Fail ($reason) at $(Get-Date -Format 'o')" | Set-Content "$env:USERPROFILE\Desktop\TEST-DONE-FAIL"
+    Write-Host "Test done marker: TEST-DONE-FAIL ($reason)"
+    Exit 1
+}
+
 # Write a TEST-DONE-PASS or TEST-DONE-FAIL marker file on the desktop. The
 # test runs with console windows minimized, so the marker is the visible
 # signal for a person watching the desktop that the run has finished.
@@ -1011,7 +1047,10 @@ function Write-TestDoneMarker {
     )
     $reason = $null
     if (-not (Test-Path $logFile)) {
-        $reason = "no test log at $logFile"
+        # Nothing written at all: the sikulixide container did not start or the script
+        # died before its first log line. The exit code is the only evidence, so it rides
+        # along; "no-log" matches the class the CI harness gives this case.
+        $reason = "no-log: no test log at $logFile (sikulix exit $exitCode)"
     } elseif ($exitCode -ne 0) {
         $reason = "sikulix exit $exitCode"
     } else {
