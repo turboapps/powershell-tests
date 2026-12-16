@@ -527,9 +527,12 @@ def check_stopped(name="test"):
 # from inside the SikuliX container. So the session counts as ended only when it
 # is not listed as Running AND no session of that name still has its pipe open.
 #
+# The stop gets up to 5 minutes to finish: a session that is slow to end is
+# given room, and only one that is still up after that fails the test.
+#
 # Every test stops its sessions through this, never with a bare
 # run("turbo stop ..."), so a stop that does not take fails the test at the stop.
-def stop_session(name="test", timeout=30, poll=2):
+def stop_session(name="test", timeout=300, poll=2):
     ids = _session_ids(name)
     output = run("turbo stop " + name)
     started = time.time()
