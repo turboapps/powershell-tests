@@ -14,7 +14,7 @@ util.pre_test()
 wait("welcome.png")
 wait(3)
 type(Key.F4, Key.ALT) # Close app.
-run("turbo stop test")
+util.stop_session("test")
 
 # Test basic app functions.
 run("explorer " + os.path.join(util.desktop, "GitHub Desktop.lnk"))

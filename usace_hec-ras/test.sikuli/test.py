@@ -16,7 +16,7 @@ docs = os.path.join((os.environ["USERPROFILE"]), "Documents")
 wait("hec-ras-agree.png")
 type(Key.F4, Key.ALT)
 wait(5)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + util.get_shortcut_path_by_prefix(os.path.join(util.start_menu, "HEC", "HEC-RAS"), "HEC-RAS"))

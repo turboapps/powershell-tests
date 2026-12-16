@@ -28,7 +28,7 @@ if os.path.exists(zip_folder):
 
 # `turbo run` should launch the app.
 wait("zip_add.png")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app by Start menu shortcut.
 run("explorer " + os.path.join(util.start_menu, "7-Zip", "7-Zip File Manager.lnk"))

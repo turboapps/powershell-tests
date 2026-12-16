@@ -48,7 +48,7 @@ util.pre_test()
 
 # Test of `turbo run`.
 wait("office-launched.png",180)
-run("turbo stop test")
+util.stop_session("test")
 wait(10)
 closeApp("Command Prompt")
 

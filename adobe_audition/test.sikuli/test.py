@@ -35,7 +35,7 @@ if exists("adobe_login_team.png",10):
 
 wait("audition-title-bar.png",15)
 wait(5)
-run("turbo stop test")
+util.stop_session("test")
 wait(5)
 closeApp("Command Prompt")
 

@@ -12,7 +12,7 @@ util.pre_test()
 
 # Test of `turbo run`.
 wait("zoom_window.png")
-run("turbo stop test")
+util.stop_session("test")
 wait(10)
 
 # Launch the app.

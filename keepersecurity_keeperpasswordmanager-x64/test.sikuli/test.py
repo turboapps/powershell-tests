@@ -17,7 +17,7 @@ password = credentials.get("password")
 
 # Test of `turbo run`.
 wait("welcome.png")
-run("turbo stop test")
+util.stop_session("test")
 if exists("quit.png"):
     click(Pattern("quit.png").targetOffset(8,49))
 

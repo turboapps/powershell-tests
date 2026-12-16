@@ -14,7 +14,7 @@ output_path = os.path.join(util.desktop, "cat-mummies.mp4")
 wait("cmd_window.png")
 type("C:\\yt-dlp\\yt-dlp.exe --help" + Key.ENTER)
 wait("yt-dlp_help.png",90)
-run("turbo stop test")
+util.stop_session("test")
 wait(2)
 
 # YouTube might block IP. Use BBC instead.

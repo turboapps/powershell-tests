@@ -12,7 +12,7 @@ util.pre_test()
 wait("hello-world.png")
 click(Pattern("hello-world.png").targetOffset(105,54))
 wait(5)
-run("turbo stop test")
+util.stop_session("test")
 wait(10)
 
 # Check if the session terminates.

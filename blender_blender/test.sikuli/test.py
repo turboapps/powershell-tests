@@ -12,7 +12,7 @@ util.pre_test()
 # Test of `turbo run`.
 wait("blender-continue.png",60)
 wait(3)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 blenderfile = os.path.join(script_path, os.pardir, "resources", "cupcakes.blend")

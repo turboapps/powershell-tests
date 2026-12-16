@@ -20,7 +20,7 @@ wait(5)
 # back empty and closeApp throws IndexOutOfBoundsException.
 type(Key.F4, Key.ALT)
 wait(5)
-run("turbo stop test")
+util.stop_session("test")
 wait(10)
 
 # Check if the session terminates.

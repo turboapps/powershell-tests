@@ -19,7 +19,7 @@ save_location = os.path.join(util.desktop, "print.pdf")
 
 # Test of `turbo run`.
 wait("slack-sign-in.png")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch Slack and login with email address
 run("explorer " + os.path.join(util.desktop, "Slack.lnk"))

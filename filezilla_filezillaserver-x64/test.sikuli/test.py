@@ -12,7 +12,7 @@ util.pre_test(no_min=True)
 # Test of `turbo run`.
 App("FileZilla Server").focus()
 wait("connect_button.png",60)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "FileZilla Server", "Administer FileZilla Server.lnk"))

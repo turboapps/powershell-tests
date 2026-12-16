@@ -71,7 +71,7 @@ if exists("adobe_login_team.png",10):
     click(Pattern("adobe_login_continue.png").similar(0.80))
 dismiss_first_run_modals()
 wait("lightroom_window.png")
-run("turbo stop test")
+util.stop_session("test")
 closeApp("Command Prompt")
 
 # Launch the app.

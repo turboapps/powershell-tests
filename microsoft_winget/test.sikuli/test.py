@@ -31,7 +31,7 @@ type(Key.ENTER)
 wait("help.png")
 util.paste_text("exit", 2)
 type(Key.ENTER)
-run("turbo stop test")
+util.stop_session("test")
 wait(20)
 
 # Check if the session terminates.

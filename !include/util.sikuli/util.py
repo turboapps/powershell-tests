@@ -513,25 +513,71 @@ def check_stopped(name="test"):
 # shows up when the session had already gone away (lightroomclassic, canary);
 # the session listing does. A `run` session (diagnostic runs) stays listed as
 # stopped, which check_stopped() counts as ended too.
+#
+# The listing alone is not enough either. Once a session has received the stop
+# it reports itself as stopping, and `turbo sessions` prints that as "Stopped",
+# the same word it uses for a session that has ended (client 26.3 and master).
+# In App Tests run 49440933503 (chromium_chromium, client 26.3.11.2687) `turbo
+# stop test` failed with "Could not send the stop command", `turbo sessions`
+# 0.4 s later listed the session as Stopped, this function logged "test ended
+# 0 s after turbo stop", and Chromium stayed up another 2+ minutes. What does
+# tell them apart is the session host's control pipe,
+# \\.\pipe\_xcontainer_mgr_<user SID>_<container id>: it exists for as long as
+# the session host runs and is gone once the session has ended. It is visible
+# from inside the SikuliX container. So the session counts as ended only when it
+# is not listed as Running AND no session of that name still has its pipe open.
+#
+# Every test stops its sessions through this, never with a bare
+# run("turbo stop ..."), so a stop that does not take fails the test at the stop.
 def stop_session(name="test", timeout=30, poll=2):
+    ids = _session_ids(name)
     output = run("turbo stop " + name)
     started = time.time()
     while True:
         listing = run("turbo sessions")
         running = [l.strip() for l in listing.splitlines()
                    if name in l.split() and "Running" in l]
+        open_pipes = _open_session_pipes(ids)
         waited = int(time.time() - started)
-        if not running:
-            Debug.user("stop_session: %s ended %d s after turbo stop" % (name, waited))
+        if not running and not open_pipes:
+            Debug.user("stop_session: %s ended %d s after turbo stop (session host pipes checked: %d)"
+                       % (name, waited, len(ids)))
             return
         if waited >= timeout:
             break
         time.sleep(poll)
-    Debug.user("stop_session: %s still Running %d s after turbo stop\n"
-               "turbo stop %s returned:\n%s\nturbo sessions:\n%s"
-               % (name, timeout, name, output.strip(), listing.strip()))
-    raise Exception("session %s still Running %d s after `turbo stop %s`: %s"
-                    % (name, timeout, name, running[0]))
+    Debug.user("stop_session: %s has not ended %d s after turbo stop\n"
+               "turbo stop %s returned:\n%s\nturbo sessions:\n%s\nsession host still up for: %s"
+               % (name, timeout, name, output.strip(), listing.strip(), ", ".join(open_pipes) or "-"))
+    what = running[0] if running else "listed as Stopped, but its session host %s is still up" % open_pipes[0]
+    raise Exception("session %s has not ended %d s after `turbo stop %s` (%s). turbo stop returned: %s"
+                    % (name, timeout, name, what, output.strip()))
+
+# Ids of every session named `name`, from `turbo sessions --format=json`. A `run`
+# session stays listed after it ends, so a name can have several. [] if the
+# listing cannot be read. SikuliX's run() puts the exit code on the first line,
+# so the JSON is found inside the text (see _latest_session_id).
+def _session_ids(name):
+    try:
+        import json
+        raw = run("turbo sessions --format=json")
+        start = raw.find("[")
+        if start < 0:
+            return []
+        containers = json.loads(raw[start:])[0]["result"]["containers"]
+        return [c["id"] for c in containers if c.get("name") == name and c.get("id")]
+    except:
+        return []
+
+# The ids in `ids` whose session host still has its control pipe open (see
+# stop_session). cmd's `dir \\.\pipe\` fails ("The parameter is incorrect");
+# .NET lists the pipe namespace. The command has no spaces inside its argument,
+# so SikuliX's run() passes it through as is.
+def _open_session_pipes(ids):
+    if not ids:
+        return []
+    pipes = run(r"powershell -NoProfile -Command [IO.Directory]::GetFiles('\\.\pipe\')")
+    return [i for i in ids if ("_xcontainer_mgr_" in pipes) and ("_" + i in pipes)]
 
 # Close the application window with its close keystroke and check that it took.
 #

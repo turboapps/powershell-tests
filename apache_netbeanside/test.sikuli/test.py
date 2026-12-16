@@ -10,7 +10,7 @@ util.pre_test()
 
 # Test of `turbo run`.
 wait("logo.png", 120)
-run("turbo stop test")
+util.stop_session("test")
 
 
 # Launch the app.

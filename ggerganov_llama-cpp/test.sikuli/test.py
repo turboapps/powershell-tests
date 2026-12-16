@@ -103,7 +103,7 @@ type(Key.ENTER)
 # SERVER_WINDOWS adds "system32" (see the top of the file).
 wait_any(SUCCESS, 90, windows=SERVER_WINDOWS)
 wait(5)
-run("turbo stop test")
+util.stop_session("test")
 wait(10)
 
 # Check if the session terminates.

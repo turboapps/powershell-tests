@@ -10,7 +10,7 @@ util.pre_test()
 
 # Test of `turbo run`.
 wait("wireshark_window.png")
-run("turbo stop test")
+util.stop_session("test")
 
 # Install npcap
 run("explorer " + os.path.join(util.desktop, "installer.exe"))

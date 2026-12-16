@@ -49,7 +49,7 @@ click(Pattern("tableau_reg_exit.png").targetOffset(99,52))
 # cycles), so this normally costs nothing. Wait on the process rather than on the
 # session, as autodesk_dwgtrueview does for the same reason.
 util.wait_process_gone("tabreader.exe", 120)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + util.get_shortcut_path_by_prefix(util.start_menu, "Tableau Reader"))

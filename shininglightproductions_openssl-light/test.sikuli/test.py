@@ -18,7 +18,7 @@ type(Key.ENTER)
 wait(2)
 wait("openssl-help-cmd.png")
 wait(3)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "OpenSSL", "Win64 OpenSSL Command Prompt.lnk"))

@@ -63,7 +63,7 @@ if exists("office_signin.png",120):
 wait(10) # wait for welcome window to go away
 wait("word_window.png",15)
 type(Key.F4, Key.ALT)
-run("turbo stop test")
+util.stop_session("test")
 
 
 # Word.

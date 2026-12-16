@@ -12,7 +12,7 @@ util.pre_test()
 type("d", Key.WIN)
 App("Azure Data Studio").focus()
 wait("ads_window.png")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app. This is a cold container start of an Electron app plus the
 # mssql extension host, and it is the slowest step in the test: measured from
@@ -90,7 +90,7 @@ if App("Edge").isRunning(10):
 util.activate_app_window("Azure Data Studio", 30)
 type(Key.F4, Key.ALT)
 wait(20)
-run("turbo stop sqlserver-express")
+util.stop_session("sqlserver-express")
 
 # Check if the session terminates.
 util.check_running()
