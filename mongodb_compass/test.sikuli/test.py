@@ -53,6 +53,12 @@ type(Key.TAB)
 click("createdb.png")
 wait("import-button.png")
 click("import-button.png")
+# Compass 1.54 no longer opens the Windows file dialog straight from Import
+# data: it shows its own Import modal with an empty "Select a file..." field
+# (App Tests run 49723164188, frame 024), and the native dialog only opens
+# from that field.
+wait("select-file.png")
+click("select-file.png")
 wait("file-browser.png")
 click("file-browser.png")
 paste(import_path)
