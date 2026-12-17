@@ -66,6 +66,11 @@ function PrepareTest {
     $uninstallVerb = (Get-TurboImageVerbs).Uninstall
     turbo $uninstallVerb -a
 
+    # The copies an earlier run's InstallTurboApp made of a machine-wide install's
+    # shortcuts (see Copy-MachineShortcutsToUser): the uninstall removed only the
+    # client's own.
+    Remove-CopiedMachineShortcuts
+
     # Reset client config
     turbo config --reset
 
@@ -235,7 +240,76 @@ function InstallTurboApp {
         $command = $command + " " + $extra
     }
 
+    $before = Get-MachineShortcuts
     Invoke-Expression $command
+    Copy-MachineShortcutsToUser -before $before
+}
+
+# Where an install's Start Menu shortcuts land, and where the tests look for them.
+#
+# The tests open an installed app from util.start_menu, the user's own Start Menu
+# (%APPDATA%\Microsoft\Windows\Start Menu\Programs), which is where Turbo Client
+# 26.3.11 puts them. A later client installed machine-wide - as the CI harness
+# installs it - installs an image for every user, so its shortcuts go to the
+# all-users Start Menu (%ProgramData%\...\Programs) instead, and a test's
+# run("explorer <user Start Menu>\<app>.lnk") opens an empty Documents window
+# (App Tests run 50175246802, google_chrome-x64 on 26.12.17.7).
+#
+# So the shortcuts an install adds to the all-users Start Menu are copied, with
+# their subfolders, into the user's, where every test already looks. A copy is
+# the same .lnk - same target, arguments and icon - so launching it is launching
+# the installed app. An existing file there is never overwritten. The copies are
+# listed in a file and removed by the next PrepareTest. With 26.3.11, which adds
+# nothing to the all-users Start Menu, this does nothing.
+function Get-CopiedShortcutsList { Join-Path $env:TEMP 'powershell-tests-copied-shortcuts.txt' }
+
+function Get-MachineShortcuts {
+    $root = [Environment]::GetFolderPath('CommonPrograms')
+    $found = @{}
+    if ($root -and (Test-Path -LiteralPath $root)) {
+        foreach ($f in @(Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.lnk' -ErrorAction SilentlyContinue)) {
+            $found[$f.FullName] = $f.LastWriteTimeUtc
+        }
+    }
+    return $found
+}
+
+function Copy-MachineShortcutsToUser {
+    param ([hashtable]$before)
+    try {
+        $common = [Environment]::GetFolderPath('CommonPrograms').TrimEnd('\')
+        $user = [Environment]::GetFolderPath('Programs').TrimEnd('\')
+        if (-not $common -or -not $user -or $common -ieq $user) { return }
+        $after = Get-MachineShortcuts
+        foreach ($path in $after.Keys) {
+            if ($before.ContainsKey($path) -and $before[$path] -eq $after[$path]) { continue }
+            $dst = $user + $path.Substring($common.Length)
+            if (Test-Path -LiteralPath $dst) { continue }
+            $dir = Split-Path $dst -Parent
+            if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+            Copy-Item -LiteralPath $path -Destination $dst
+            Add-Content -LiteralPath (Get-CopiedShortcutsList) -Value $dst
+            Write-Host "Shortcut installed for all users, copied to the user's Start Menu: $dst"
+        }
+    } catch {
+        Write-Host "Machine-wide shortcuts not copied to the user's Start Menu: $_"
+    }
+}
+
+function Remove-CopiedMachineShortcuts {
+    $list = Get-CopiedShortcutsList
+    if (-not (Test-Path -LiteralPath $list)) { return }
+    $user = [Environment]::GetFolderPath('Programs').TrimEnd('\')
+    foreach ($dst in @(Get-Content -LiteralPath $list)) {
+        if (-not $dst) { continue }
+        Remove-Item -LiteralPath $dst -Force -ErrorAction SilentlyContinue
+        # Its subfolder too, once empty, but never the Start Menu itself.
+        $dir = Split-Path $dst -Parent
+        if ($dir.TrimEnd('\') -ine $user -and (Test-Path -LiteralPath $dir) -and -not (Get-ChildItem -LiteralPath $dir -Force)) {
+            Remove-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue
+        }
+    }
+    Remove-Item -LiteralPath $list -Force -ErrorAction SilentlyContinue
 }
 
 # Run a process.
