@@ -27,14 +27,16 @@ type(Key.ENTER)
 App().focus("Command Prompt")
 type(Key.DOWN, Key.WIN)
 
+wait("whats-new-close.png",120)
+wait(5)
+click("whats-new-close.png")
+
 if exists("adobe_login_signout_others.png",120):
     click(Pattern("adobe_login_signout_others.png").targetOffset(2,55))
     click(Pattern("adobe_login_continue.png").similar(0.80))
 if exists("adobe_login_team.png",10):
     click(Pattern("adobe_login_continue.png").similar(0.80))
-wait("whats-new-close.png",120)
-wait(5)
-click("whats-new-close.png")
+
 wait("getting_started.png",20)
 wait(5)
 click("getting_started.png")
