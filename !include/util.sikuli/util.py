@@ -10,6 +10,11 @@ from javax.imageio import ImageIO
 # Useful paths.
 desktop = os.path.join((os.environ["USERPROFILE"]), "Desktop")
 start_menu = os.path.join((os.environ["APPDATA"]), "Microsoft", "Windows", "Start Menu", "Programs")
+# The all-users Start Menu: where a machine-wide client after 26.3.11 puts the
+# shortcuts of an image it installs. Test.ps1 copies the ones InstallTurboApp's
+# install adds into start_menu; an install a test makes itself (launch_adobe_cc)
+# is found here by get_shortcut_path_by_prefix and launch_shortcut instead.
+common_start_menu = os.path.join(os.environ.get("PROGRAMDATA", r"C:\ProgramData"), "Microsoft", "Windows", "Start Menu", "Programs")
 
 # ---------------------------------------------------------------------------
 # Per-step screenshots
@@ -369,10 +374,17 @@ def adobe_cc_login(username, password, reload_page=True):
 
 # Get the path of the shortcut for the apps that have different shortcut names for different versions.
 # Assume there is only one match inside the folder.
+# The user's Start Menu (start_menu) falls back to the all-users one.
 def get_shortcut_path_by_prefix(folder_path, prefix):
-    files = os.listdir(folder_path)
-    matching = [file for file in files if file.startswith(prefix)]
-    return os.path.join(folder_path, matching[0])
+    folders = [folder_path]
+    if folder_path == start_menu:
+        folders.append(common_start_menu)
+    for folder in folders:
+        files = os.listdir(folder) if os.path.isdir(folder) else []
+        matching = [file for file in files if file.startswith(prefix)]
+        if matching:
+            return os.path.join(folder, matching[0])
+    raise AssertionError("No shortcut starting with '%s' in %s" % (prefix, " or ".join(folders)))
 
 # Launch an app from its installed shortcut, given every name it is known by.
 #
@@ -394,14 +406,17 @@ def get_shortcut_path_by_prefix(folder_path, prefix):
 # list what is actually installed so the real name is in the log.
 def launch_shortcut(*candidates, **kwargs):
     base = kwargs.get("base", start_menu)
+    # The user's Start Menu falls back to the all-users one (common_start_menu).
+    bases = [base, common_start_menu] if base == start_menu else [base]
     tried = []
-    for candidate in candidates:
-        parts = list(candidate) if isinstance(candidate, (list, tuple)) else [candidate]
-        path = os.path.join(base, *parts)
-        tried.append(path)
-        if os.path.exists(path):
-            run("explorer " + path)
-            return path
+    for root in bases:
+        for candidate in candidates:
+            parts = list(candidate) if isinstance(candidate, (list, tuple)) else [candidate]
+            path = os.path.join(root, *parts)
+            tried.append(path)
+            if os.path.exists(path):
+                run("explorer " + path)
+                return path
     raise AssertionError(
         "No shortcut found for this app.\nTried:\n  %s\nInstalled under %s:\n  %s"
         % ("\n  ".join(tried), base, "\n  ".join(list_shortcuts(base)) or "(nothing)"))
