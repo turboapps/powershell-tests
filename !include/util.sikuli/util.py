@@ -221,9 +221,22 @@ def console_sign_in(credentials):
     wait(2)
     type(Key.ENTER)
 
+# The verb that installs an image: `installi` on Turbo Client 26.3.11, `install`
+# on a client that has dropped `installi` (26.12.17.6 among them), whose
+# `install <image> [run flags]` does what installi did. Asked of the client, as
+# Test.ps1's Get-TurboImageVerbs does, and remembered for the rest of the test.
+_install_verb = []
+def install_verb():
+    if not _install_verb:
+        output = run("turbo installi --help") or ""
+        removed = re.search(r"installi\b.{0,8}is not a turbo command", output)
+        _install_verb.append("install" if removed else "installi")
+        Debug.user("install_verb: %s" % _install_verb[0])
+    return _install_verb[0]
+
 # Launch Adobe Creative Cloud
 def launch_adobe_cc(username, password):
-    run('turbo installi creativeclouddesktop --network=test --enable=usedllinjection --isolate=merge --offline')
+    run('turbo ' + install_verb() + ' creativeclouddesktop --network=test --enable=usedllinjection --isolate=merge --offline')
     run("explorer " + get_shortcut_path_by_prefix(start_menu, "Adobe Creative Cloud"))
     activate_app_window("Creative Cloud Desktop",30)
     adobe_cc_login(username, password)
