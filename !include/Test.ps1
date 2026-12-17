@@ -72,9 +72,19 @@ function PrepareTest {
     # Pull the base and xvm images from hub.turbo.net. A failed pull here is an
     # environment fault (hub.turbo.net or the network), not the app's: say so now
     # rather than letting the test fail later on a container that cannot start.
+    #
+    # Except a refusal for want of a sign-in (exit -4, the client's
+    # LoginRequiredErrorCode: "Please login to complete this operation"). Turbo
+    # Client 26.10 and later do not pull anonymously from the default server
+    # `config --reset` leaves (app.turbo.net), so on them these two pulls have
+    # always been refused; the run goes on as it did before these checks, with the
+    # xvm the CI harness installed and whatever the launch fetches once signed in
+    # below. 26.3.11 pulls them anonymously from turbo.net as before.
     foreach ($harnessImage in @('/xvm', 'base')) {
         turbo pull $harnessImage --format=json
-        if ($global:LASTEXITCODE -ne 0) {
+        if ($global:LASTEXITCODE -eq -4) {
+            Write-Host "turbo pull $harnessImage needs a sign-in on this client (exit -4); not pulled before signing in"
+        } elseif ($global:LASTEXITCODE -ne 0) {
             Stop-TestOnInfraFailure -image $image -kind 'pull' -detail "turbo pull $harnessImage exited $global:LASTEXITCODE before the test started"
         }
     }
