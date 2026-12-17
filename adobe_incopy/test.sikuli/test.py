@@ -37,18 +37,40 @@ password = credentials.get("password")
 #
 # Each look is a hooked exists(), so a slow launch leaves a frame per poll -
 # which is how the 94/96/125 s numbers were measured in the first place.
+#
+# The window is matched at 0.80, and it only counts once the splash has gone.
+# At the default 0.70 the window crop (dark UI, red "Ic" logo top left) matches
+# the splash itself: 0.716 on the "Adobe InCopy" lettering at (652,339), against
+# 0.864 on the real window. That happened in App Tests run 48942363234: the wait
+# returned "InCopy window up 9 s after the shortcut launch", and the click and
+# Ctrl+N then went to the splash while it still said "Loading the
+# application..." / "Initializing plug-ins..." (step frames 023-025). The main
+# window came up a little later with no document, and the test failed at
+# new_document.png. Part of that matched region is the desktop above the splash,
+# and the wallpaper changes from day to day, so on most days the splash scores
+# under 0.70. That is why it bit only once. The splash crop scores 0.98 on the
+# splash and 0.37 on the main window, so "window matched, splash absent" is the
+# readiness signal. The splash probe is unhooked (SCREEN.exists), so a long
+# launch still costs one step frame per poll.
+INCOPY_WINDOW = Pattern("incopy_window.png").similar(0.80)
+
 def wait_incopy_window(ceiling=600, poll=15, splash_grace=60):
     start = time.time()
     while time.time() - start < ceiling:
-        if exists("incopy_window.png", poll):
-            Debug.user("InCopy window up %d s after the shortcut launch" % (time.time() - start))
-            return
+        if exists(INCOPY_WINDOW, poll):
+            if SCREEN.exists("incopy_splash.png", 0) is None:
+                Debug.user("InCopy window up %d s after the shortcut launch" % (time.time() - start))
+                return
+            Debug.user("InCopy window matched behind the splash %d s in" % (time.time() - start))
+            wait(poll)
+            continue
         elapsed = time.time() - start
-        if elapsed > splash_grace and not exists("incopy_splash.png", 0):
+        if elapsed > splash_grace and SCREEN.exists("incopy_splash.png", 0) is None:
             Debug.user("InCopy splash gone %d s in with no window" % elapsed)
             break
         Debug.user("InCopy still starting %d s in" % elapsed)
-    wait("incopy_window.png", 30)
+    wait(INCOPY_WINDOW, 30)
+    assert SCREEN.exists("incopy_splash.png", 0) is None, "InCopy is still on its splash screen"
 
 # Login to Adobe Creative Cloud Desktop
 util.launch_adobe_cc(username, password)
@@ -94,7 +116,8 @@ run("explorer " + util.get_shortcut_path_by_prefix(util.start_menu, "Adobe InCop
 # Basic operations.
 wait_incopy_window()
 wait(10)
-click("incopy_window.png")
+# Click the main window itself (not the splash, see above) so Ctrl+N goes to it.
+click(INCOPY_WINDOW)
 type("n", Key.CTRL)
 wait("new_document.png")
 type(Key.ENTER)
