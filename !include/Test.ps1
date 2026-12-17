@@ -63,7 +63,8 @@ function PrepareTest {
     Remove-Item "$env:USERPROFILE\Desktop\$name-vm-logs" -Recurse -Force -ErrorAction SilentlyContinue
 
     # Uninstall all the apps installed by Turbo Client.
-    turbo uninstalli -a
+    $uninstallVerb = (Get-TurboImageVerbs).Uninstall
+    turbo $uninstallVerb -a
 
     # Reset client config
     turbo config --reset
@@ -171,6 +172,35 @@ function PullTurboImage {
     Write-Warning "turbo pull $image failed $attempts times; the test's launch will have to download it"
 }
 
+# The verbs that install an image and uninstall every installed image, for the
+# client in hand.
+#
+# Turbo Client 26.3.11 installs an image with `installi <image> [run flags]` and
+# removes them all with `uninstalli -a`; its `install` takes a container unless
+# given --type=image. Later clients (26.12.17.6 among them) have no `installi`
+# ("installi is not a turbo command") and refuse `install --type`: there
+# `install <image> [run flags]` installs the image, storing the run flags as
+# installi did, and `uninstall -a` removes them all. No one spelling works on
+# both, so the client is asked whether it has `installi` rather than its version
+# compared, which needs no table of the builds the change landed in.
+# util.install_verb() asks the same question for installs a test issues itself.
+function Get-TurboImageVerbs {
+    if (-not $script:TurboImageVerbs) {
+        # Under the CI harness's $ErrorActionPreference = 'Stop', Windows PowerShell
+        # turns a native command's redirected stderr line into a terminating error.
+        $ErrorActionPreference = 'Continue'
+        $probe = ''
+        try { $probe = (& turbo installi --help 2>&1 | Out-String) } catch { $probe = "$_" }
+        if ($probe -match 'installi\b.{0,8}is not a turbo command') {
+            $script:TurboImageVerbs = @{ Install = 'install'; Uninstall = 'uninstall' }
+        } else {
+            $script:TurboImageVerbs = @{ Install = 'installi'; Uninstall = 'uninstalli' }
+        }
+        Write-Host "Turbo Client image verbs: $($script:TurboImageVerbs.Install) / $($script:TurboImageVerbs.Uninstall)"
+    }
+    return $script:TurboImageVerbs
+}
+
 # Install apps using Turbo Client.
 function InstallTurboApp {
     param (
@@ -180,7 +210,7 @@ function InstallTurboApp {
         [string]$extra
     )
 
-    $command = "turbo installi $image --offline --enable=disablefontpreload,usedllinjection,cachefileinfo --network=test --disable-proxy-resolve-via-proxy"
+    $command = "turbo $((Get-TurboImageVerbs).Install) $image --offline --enable=disablefontpreload,usedllinjection,cachefileinfo --network=test --disable-proxy-resolve-via-proxy"
 
     #Construct the Turbo command.
     if (-not [string]::IsNullOrWhiteSpace($using)) {
