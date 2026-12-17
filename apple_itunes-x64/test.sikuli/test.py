@@ -16,7 +16,7 @@ if exists("audio-warning.png",120):
     type(Key.ENTER)
 wait("itunes-welcome.png",60)
 click(Pattern("itunes-welcome.png").targetOffset(-197,115))
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.desktop, "iTunes.lnk"))

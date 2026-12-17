@@ -32,7 +32,7 @@ def wait_google(timeout=30):
 
 # Test of `turbo run`.
 wait("new-tab.png")
-run("turbo stop test")
+util.stop_session("test")
 wait(10)
 
 # Launch the app.

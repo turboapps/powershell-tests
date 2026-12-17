@@ -161,7 +161,7 @@ password = credentials.get("password")
 
 # Test of `turbo run`.
 wait("pdf_example.png",90)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "Acrobat Reader.lnk"))

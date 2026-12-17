@@ -36,7 +36,7 @@ if exists("adobe_login_team.png",10):
 if exists("grafx-warning.png",15):
     click(Pattern("grafx-warning.png").targetOffset(255,11))
 wait("photoshop-menu-bar.png",15)
-run("turbo stop test")
+util.stop_session("test")
 wait(20)
 
 # Launch the app.

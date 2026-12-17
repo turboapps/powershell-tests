@@ -13,7 +13,7 @@ if exists("light-client.png",20):
     click("light-client.png")
 if exists("continue-without-account.png",20):
     click("continue-without-account.png")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "Postman", "Postman.lnk"))

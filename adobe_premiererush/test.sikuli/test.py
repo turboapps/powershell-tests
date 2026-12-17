@@ -26,7 +26,7 @@ if exists("cc_discontinued_top.png"):
     click(Pattern("cc_discontinued_top.png").targetOffset(52,-19)) # To gain focus
     click(Pattern("cc_discontinued.png").targetOffset(173,30))
 wait("rush_window_1.png")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "Adobe Premiere Rush.lnk"))

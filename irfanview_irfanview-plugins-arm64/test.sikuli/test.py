@@ -16,7 +16,7 @@ util.pre_test()
 wait("irfanview-menu.png")
 wait(3)
 
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app. The desktop shortcut name comes from the image, not the test,
 # and it moves: irfanview-arm64 shipped "IrfanView.lnk" when this test was

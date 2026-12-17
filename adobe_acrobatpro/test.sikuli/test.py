@@ -144,7 +144,7 @@ if exists("adobe_login_team.png",10):
 # below is still the assertion and still leaves the usual FAILED frame.
 if not util.focus_and_wait("Acrobat", "pdf_window.png", attempts=6, poll=5):
     wait("pdf_window.png", 5)
-run("turbo stop test")
+util.stop_session("test")
 closeApp("Command Prompt")
 
 # Launch the app by Start menu shortcut.

@@ -49,7 +49,7 @@ if exists("adobe_login_team.png",10):
 wait("lightroomcc_window.png",30)
 type("q", Key.CTRL)
 click(Pattern("quit.png").targetOffset(101,28))
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "Adobe Lightroom Classic.lnk"))

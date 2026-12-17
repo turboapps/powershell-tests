@@ -16,7 +16,7 @@ type("git -help" + Key.ENTER)
 wait("git-help.png")
 type("exit")
 type(Key.ENTER)
-run("turbo stop test")
+util.stop_session("test")
 
 # Test headless trigger.
 headlessCmd = os.path.join(script_path, os.pardir, "resources", "headless_cmd.bat")

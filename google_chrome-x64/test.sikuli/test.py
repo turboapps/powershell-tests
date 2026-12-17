@@ -38,7 +38,7 @@ GOOGLE_URL = "https://www.google.com/?hl=en"
 wait("chrome_window.png")
 wait(5)
 util.close_app("Chrome")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "Google Chrome.lnk"))

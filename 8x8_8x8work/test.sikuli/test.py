@@ -10,7 +10,7 @@ util.pre_test()
 
 # Test of `turbo run`.
 wait("8x8-login.png",60)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + util.get_shortcut_path_by_prefix(util.desktop, "8x8 Work"))

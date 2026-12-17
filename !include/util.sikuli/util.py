@@ -513,25 +513,104 @@ def check_stopped(name="test"):
 # shows up when the session had already gone away (lightroomclassic, canary);
 # the session listing does. A `run` session (diagnostic runs) stays listed as
 # stopped, which check_stopped() counts as ended too.
-def stop_session(name="test", timeout=30, poll=2):
+#
+# The listing alone is not enough either. Once a session has received the stop
+# it reports itself as stopping, and `turbo sessions` prints that as "Stopped",
+# the same word it uses for a session that has ended (client 26.3 and master).
+# In App Tests run 49440933503 (chromium_chromium, client 26.3.11.2687) `turbo
+# stop test` failed with "Could not send the stop command", `turbo sessions`
+# 0.4 s later listed the session as Stopped, this function logged "test ended
+# 0 s after turbo stop", and Chromium stayed up another 2+ minutes. What does
+# tell them apart is the session host's control pipe,
+# \\.\pipe\_xcontainer_mgr_<user SID>_<container id>: it exists for as long as
+# the session host runs and is gone once the session has ended. It is visible
+# from inside the SikuliX container. So the session counts as ended only when it
+# is not listed as Running AND no session of that name still has its pipe open.
+#
+# The stop gets up to 5 minutes to finish: a session that is slow to end is
+# given room, and only one that is still up after that fails the test.
+#
+# The pipe check never quietly falls back to the listing alone, which is what
+# missed the run above. If the session ids cannot be read before the stop, the
+# test fails there, without stopping. If the pipe namespace cannot be read, the
+# session counts as not ended, and a namespace that stays unreadable fails the
+# test at the timeout, saying so.
+#
+# Every test stops its sessions through this, never with a bare
+# run("turbo stop ..."), so a stop that does not take fails the test at the stop.
+def stop_session(name="test", timeout=300, poll=2):
+    ids = None
+    for attempt in range(3):
+        ids = _session_ids(name)
+        if ids is not None:
+            break
+        time.sleep(poll)
+    if ids is None:
+        raise Exception("stop_session: cannot read `turbo sessions --format=json`, so whether "
+                        "`turbo stop %s` takes cannot be checked" % name)
     output = run("turbo stop " + name)
     started = time.time()
     while True:
         listing = run("turbo sessions")
         running = [l.strip() for l in listing.splitlines()
                    if name in l.split() and "Running" in l]
+        open_pipes = _open_session_pipes(ids)
         waited = int(time.time() - started)
-        if not running:
-            Debug.user("stop_session: %s ended %d s after turbo stop" % (name, waited))
+        if not running and open_pipes == []:
+            Debug.user("stop_session: %s ended %d s after turbo stop (session host pipes checked: %d)"
+                       % (name, waited, len(ids)))
             return
         if waited >= timeout:
             break
         time.sleep(poll)
-    Debug.user("stop_session: %s still Running %d s after turbo stop\n"
-               "turbo stop %s returned:\n%s\nturbo sessions:\n%s"
-               % (name, timeout, name, output.strip(), listing.strip()))
-    raise Exception("session %s still Running %d s after `turbo stop %s`: %s"
-                    % (name, timeout, name, running[0]))
+    if open_pipes is None:
+        host = "unknown: the pipe namespace could not be read"
+    else:
+        host = ", ".join(open_pipes) or "-"
+    Debug.user("stop_session: %s has not ended %d s after turbo stop\n"
+               "turbo stop %s returned:\n%s\nturbo sessions:\n%s\nsession host still up for: %s"
+               % (name, timeout, name, output.strip(), listing.strip(), host))
+    if running:
+        what = running[0]
+    elif open_pipes is None:
+        what = "listed as Stopped, but the pipe namespace could not be read to confirm its session host is gone"
+    else:
+        what = "listed as Stopped, but its session host %s is still up" % open_pipes[0]
+    raise Exception("session %s has not ended %d s after `turbo stop %s` (%s). turbo stop returned: %s"
+                    % (name, timeout, name, what, output.strip()))
+
+# Ids of every session named `name`, from `turbo sessions --format=json`. A `run`
+# session stays listed after it ends, so a name can have several; [] when there
+# is none (it already ended and was removed). None when the listing cannot be
+# read, which the caller must not take for "no session". SikuliX's run() puts
+# the exit code on the first line, so the JSON is found inside the text (see
+# _latest_session_id).
+def _session_ids(name):
+    try:
+        import json
+        raw = run("turbo sessions --format=json")
+        start = raw.find("[")
+        if start < 0:
+            return None
+        containers = json.loads(raw[start:])[0]["result"]["containers"]
+        return [c["id"] for c in containers if c.get("name") == name and c.get("id")]
+    except:
+        return None
+
+# The ids in `ids` whose session host still has its control pipe open (see
+# stop_session), or None when the pipe namespace could not be read. A readable
+# listing always holds Windows' own pipes (\\.\pipe\InitShutdown and others),
+# so output without any \\.\pipe\ entry means the command failed, not that no
+# session is up. cmd's `dir \\.\pipe\` fails ("The parameter is incorrect");
+# .NET lists the pipe namespace. The command has no spaces inside its argument,
+# so SikuliX's run() passes it through as is.
+def _open_session_pipes(ids):
+    if not ids:
+        return []
+    pipes = run(r"powershell -NoProfile -Command [IO.Directory]::GetFiles('\\.\pipe\')")
+    if r"\\.\pipe" + "\\" not in pipes:
+        return None
+    return [i for i in ids if "_" + i in pipes]
 
 # Close the application window with its close keystroke and check that it took.
 #

@@ -12,7 +12,7 @@ util.pre_test()
 if exists("vscode-signin.png",60):
     util.vscode_dismiss_signin()
 wait("code_window_2.png",20)
-run("turbo stop test")
+util.stop_session("test")
 
 # Install the extensions
 extensions = "code --install-extension ms-python.python --install-extension ms-vscode.cpptools --install-extension ms-vscode.cpptools-extension-pack --install-extension vscjava.vscode-java-pack --install-extension ms-dotnettools.csdevkit --install-extension dbaeumer.vscode-eslint --install-extension golang.go --install-extension shopify.ruby-extensions-pack --force"

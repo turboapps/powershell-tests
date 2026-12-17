@@ -16,7 +16,7 @@ util.wait_while_busy("welcome-close.png", "gimp-splash.png")
 click("welcome-close.png")
 click("gimp-menus.png")
 type("q", Key.CTRL)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + util.get_shortcut_path_by_prefix(util.start_menu, "GIMP"))
