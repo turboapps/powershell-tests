@@ -46,42 +46,9 @@ wait(2)
 type(Key.ENTER)
 util.console_sign_in(credentials)
 wait(5)
-# Wait for turbo pull xvm to finish, and check that it succeeded, before typing
-# the next command.
-#
-# A fixed wait(10) used to stand in for the pull. In App Tests run 48884892122
-# (pgvector, line 50) the pull was still running, with no output at all, 83 s
-# after its Enter: the turbo try pasted behind it never echoed, and the 60 s
-# wait for the container prompt ran out on a console that was still pulling.
-#
-# The pull has to run in this runas console: before Turbo Client 26.10 each user
-# has an image repository of their own (see util.console_sign_in), so a pull run
-# from the harness would not fill postgres's. --format=json makes turbo print a
-# single JSON result with the exit code and its messages; it goes to a file the
-# harness can read (C:\Users\Public\Documents is writable by every user) and is
-# complete only once the pull has ended. 600 s is a ceiling, not a delay.
-pull_result = r"C:\Users\Public\Documents\turbo-pull-xvm.json"
-if os.path.exists(pull_result):
-    os.remove(pull_result)
-paste('turbo pull xvm --format=json > "%s"' % pull_result)
-wait(2)
-type(Key.ENTER)
-pull_started = time.time()
-pull = None
-while pull is None:
-    try:
-        with open(pull_result) as f:
-            pull = json.loads(f.read().lstrip("\xef\xbb\xbf"))[0]
-    except (IOError, ValueError, IndexError):
-        if time.time() - pull_started > 600:
-            raise FindFailed("turbo pull xvm did not finish within 600 s")
-        wait(2)
-pull_exit = pull.get("result", {}).get("exitCode")
-Debug.user("turbo pull xvm exited %s after %d s: %s"
-           % (pull_exit, time.time() - pull_started, "; ".join(pull.get("messages", []))))
-if pull_exit != 0:
-    raise FindFailed("turbo pull xvm failed (exit code %s): %s"
-                     % (pull_exit, "; ".join(pull.get("messages", []))))
+# Pull xvm in this console on a client before 26.10, whose users each have an
+# image repository of their own; see util.console_pull_xvm.
+util.console_pull_xvm()
 paste('turbo try postgresql/postgresql --startup-file=cmd --working-dir=C:\pgsql --mount C:\pg-data --name="test" ' + extra)
 wait(2)
 type(Key.ENTER)
