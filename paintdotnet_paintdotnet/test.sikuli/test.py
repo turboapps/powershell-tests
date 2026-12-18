@@ -12,7 +12,7 @@ util.pre_test()
 
 # Test of `turbo run`.
 wait("pdn_window.png")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "paint.net.lnk"))
@@ -42,8 +42,8 @@ wait("help_url.png")
 util.close_app("Edge")
 type(Key.F4, Key.ALT)
 wait(10)
-run("turbo stop paintdotnet")
-
-# Check if the session terminates.
-util.check_running()
+# Check if the session terminates. The test used to stop its own session
+# here (turbo stop paintdotnet) before checking: stop it only if it outlives
+# the wait.
+util.end_sessions(on_linger="stop")
 

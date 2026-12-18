@@ -38,7 +38,7 @@ GOOGLE_URL = "https://www.google.com/?hl=en"
 wait("chrome_window.png")
 wait(5)
 util.close_app("Chrome")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 util.launch_shortcut("Google Chrome.lnk", "Chrome ARM64.lnk")
@@ -160,4 +160,4 @@ util.close_app("Chrome")
 wait(5)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

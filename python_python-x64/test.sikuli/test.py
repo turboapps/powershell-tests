@@ -28,4 +28,4 @@ type(Key.F4, Key.ALT)
 wait(30)
 
 # Check if the session terminates.
-util.check_stopped("test")
+util.end_sessions()

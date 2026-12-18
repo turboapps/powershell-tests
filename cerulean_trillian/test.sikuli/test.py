@@ -74,4 +74,4 @@ click("exit.png")
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

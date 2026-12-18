@@ -37,7 +37,7 @@ if exists("adobe_login_signout_others.png", 20):
 click(Pattern("sync_settings.png").targetOffset(-12,59))
 wait("dw_window.png",20)
 type("q", Key.CTRL)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + util.get_shortcut_path_by_prefix(util.start_menu, "Adobe Dreamweaver"))
@@ -126,4 +126,4 @@ type("q", Key.CTRL)
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

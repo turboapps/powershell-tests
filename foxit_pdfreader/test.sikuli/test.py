@@ -104,43 +104,13 @@ def close_foxit(attempts=3, settle=15):
                    % (attempt + 1, attempts))
     raise FindFailed("close_foxit: Foxit did not close on Alt+F4")
 
-# Wait for the named session to end, then take its VM logs.
-#
-# Scoped to the one session on purpose - util.check_running() cannot work here,
-# and not by accident. It polls `turbo sessions -l`, and -l is --latest: one
-# session, the most recent. A `try` session is *removed* from the listing when
-# it ends, so the moment this one goes away the newest session becomes the
-# sikulixide container this very script runs inside - which is Running, and
-# stays Running for the rest of the test. check_running() is therefore
-# guaranteed to fail at this point rather than merely likely to; it only works
-# at the end of a test, where the newest session is the app's own. Measured on
-# the first cut: runs 34413026906/34413037750/34413048443 (26.9.26) and
-# 34413058542/34413069056 (26.3.18.1034) all died here, every one of them with
-# no foxit session in the listing at all and only `sikulixide ... Running`.
-#
-# collect_vm_logs() is what check_running() would have done for us: the try
-# session's logs are wiped when the app is launched again a few lines below, so
-# they have to be copied out now or not at all.
-def wait_for_session_end(name="test", max_retries=12, delay=5):
-    for attempt in range(max_retries):
-        output = run("turbo sessions")
-        if not [l for l in output.splitlines() if name in l.split() and "Running" in l]:
-            if attempt:
-                Debug.user("wait_for_session_end: %s ended after %d s" % (name, attempt * delay))
-            util.collect_vm_logs()
-            return
-        wait(delay)
-    Debug.user("wait_for_session_end: %s still Running after %d s\n%s"
-               % (name, max_retries * delay, output))
-    assert False, "session %s did not end after the app was closed" % name
-
 # Test of `turbo run`.
 wait("foxit_window.png")
 close_foxit()
 # `turbo stop` used to be what ended this session; now the app exiting is, so
 # check the container really did go away before the shortcut launch starts a
 # new one.
-wait_for_session_end()
+util.end_sessions()
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "Foxit PDF Reader", "Foxit PDF Reader.lnk"))
@@ -204,4 +174,4 @@ type(Key.F4, Key.ALT)
 wait(20)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

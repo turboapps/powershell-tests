@@ -12,7 +12,7 @@ util.pre_test()
 
 # Test of `turbo run`.
 wait("rstudio_window.png",60)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "RStudio.lnk"))
@@ -153,4 +153,4 @@ click(Pattern("save_ws.png").targetOffset(-34,41))
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

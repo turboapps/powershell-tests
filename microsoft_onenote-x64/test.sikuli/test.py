@@ -386,7 +386,7 @@ def wait_quick_notes_saved(timeout=180, poll=2):
 if not wait_quick_notes_saved():
     raise FindFailed("OneNote did not write My Notebook's Quick Notes section to disk on the first launch (%s)"
                      % QUICK_NOTES_FILE)
-run("turbo stop test")
+util.stop_session("test")
 
 # OneNote.
 run("explorer " + os.path.join(util.start_menu, "OneNote.lnk"))
@@ -595,4 +595,4 @@ os.system('cmd /c taskkill /f /im "smartscreen.exe" /t')
 wait(20)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

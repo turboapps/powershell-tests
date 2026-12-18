@@ -14,7 +14,7 @@ util.pre_test()
 wait("webex_eula.png",120)
 click("webex_eula.png")
 wait("fedramp-login.png")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 util.launch_shortcut(["Webex", "Webex.lnk"], "Webex for Government ARM64.lnk")
@@ -62,4 +62,4 @@ os.system('cmd /c taskkill /f /im "webexhost.exe" /t')
 wait(20)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

@@ -12,7 +12,7 @@ util.pre_test()
 
 # Test of `turbo run`.
 wait("npp_window.png")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "Notepad++.lnk"))
@@ -51,7 +51,7 @@ wait("npp_help_url.png")
 # to the next one; in App Tests run 36031790051 Edge took seconds to go away (it
 # crashed on the way out, msedge dump 2.7 s after the first Alt+F4), the other two
 # keystrokes landed while it was still tearing down, and Notepad++ stayed open with
-# the session Running until check_running gave up at line 53.
+# the session Running until end_sessions gave up at line 53.
 util.close_window("npp_help_url.png")
 # Notepad++ is what keeps the session alive, so wait for its process rather than its
 # window, and give it the foreground first so the keystroke cannot land elsewhere.
@@ -72,4 +72,4 @@ for attempt in range(3):
 if util.activate_app_window("Desktop", 10):
     type(Key.F4, Key.ALT)
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

@@ -572,56 +572,6 @@ def read_extra():
 def try_verb():
     return "run" if "--diagnostic" in read_extra().split() else "try"
 
-# Assert that the named session has ended. A `try` session is removed from
-# `turbo sessions` when it ends; a `run` session (what a diagnostic run uses, see
-# try_verb) stays listed as stopped. Either counts as ended; a session still
-# listed as Running does not.
-def check_stopped(name="test"):
-    for line in run("turbo sessions").splitlines():
-        if name in line.split():
-            assert "Running" not in line, "session %s is still running: %s" % (name, line.strip())
-            return
-
-# Stop the named session with `turbo stop` and check that it ended.
-#
-# A bare run("turbo stop test") is fire-and-forget: nothing looks at what the
-# stop did. In App Tests run 48942366166 (chromium_chromium, xvm 26.12.12.1585)
-# the container logged RpcMessage "StopContainer" 33 s after the `turbo run`,
-# `turbo stop` printed "[FTL] Error: Could not send the stop command to session
-# test#..." and returned -1, and Chromium stayed up for another 158 s, until a
-# later Alt+F4 happened to land on it. Its New Tab window sat on top of every
-# window the test opened afterwards, covered Google's "Reject all", took the
-# test's last Alt+F4, and the test failed in check_running() at the end, against
-# the other session, with nothing pointing at the stop. On the two passing runs
-# of the same build (48942363234, 48942368692) `turbo stop test` returned 0 and
-# Chromium exited 1.6 s and 2.2 s after StopContainer.
-#
-# The stop is issued once and never retried: a session that ignores `turbo
-# stop` is a product finding, so the test fails here, naming the stop. The exit
-# code alone does not decide it, because "Could not send the stop command" also
-# shows up when the session had already gone away (lightroomclassic, canary);
-# the session listing does. A `run` session (diagnostic runs) stays listed as
-# stopped, which check_stopped() counts as ended too.
-def stop_session(name="test", timeout=30, poll=2):
-    output = run("turbo stop " + name)
-    started = time.time()
-    while True:
-        listing = run("turbo sessions")
-        running = [l.strip() for l in listing.splitlines()
-                   if name in l.split() and "Running" in l]
-        waited = int(time.time() - started)
-        if not running:
-            Debug.user("stop_session: %s ended %d s after turbo stop" % (name, waited))
-            return
-        if waited >= timeout:
-            break
-        time.sleep(poll)
-    Debug.user("stop_session: %s still Running %d s after turbo stop\n"
-               "turbo stop %s returned:\n%s\nturbo sessions:\n%s"
-               % (name, timeout, name, output.strip(), listing.strip()))
-    raise Exception("session %s still Running %d s after `turbo stop %s`: %s"
-                    % (name, timeout, name, running[0]))
-
 # Close the application window with its close keystroke and check that it took.
 #
 # `type(Key.F4, Key.ALT)` is fire-and-forget: SikuliX logs the chord as sent and
@@ -699,33 +649,179 @@ def close_window(witness, attempts=2, grace=15, poll=2, prompt=None, refocus=Non
                    % (witness, grace, label, attempt + 1, attempts))
     return False
 
-# Check if the most recently created Turbo session is terminated.
-# It is usually the session for the app to be tested.
+# ---------------------------------------------------------------------------
+# Stopping sessions and checking that they ended
+# ---------------------------------------------------------------------------
+# Every test uses the same two calls for this:
 #
-# A container goes away only once its last process has exited, so an app that
-# leaves a helper behind after its window closes keeps the session Running long
-# after the test is finished with it. On the runs that pass, the session is
-# already gone at the first poll, so the assertion on its own says nothing about
-# how close a failing run came: record how long the wait actually took, and what
-# `turbo sessions -l` still listed when the budget ran out.
-def check_running(max_retries=12, delay=5):
-    for attempt in range(max_retries):
-        output = run("turbo sessions -l")
-        if "Running" not in output:
-            if attempt:
-                Debug.user("check_running: the session went away after %d s" % (attempt * delay))
-            # The session has ended: its VM logs are complete and about to be
-            # wiped if the test launches the app again, so copy them out now.
-            collect_vm_logs()
+#     util.stop_session(name)   stop a session the test is done with, and check
+#                               that it ended
+#     util.end_sessions()       check that every app session ended by itself; it
+#                               is every test's last line, and is also called
+#                               mid-test where the next step needs the apps gone
+#
+# Before these, tests used four different checks:
+#   - check_running() looked only at the latest session (`turbo sessions -l`).
+#   - check_stopped() took one look at a session named "test", and passed when
+#     no such line was listed.
+#   - end_session() stopped a lingering session and passed.
+#   - foxit had its own poll.
+# Tests also stopped sessions with a bare run("turbo stop ..."), which nothing
+# checked. So whether a test noticed a container that outlived its app depended
+# on which of them it happened to use. App Tests run 50250481160 caught two
+# such containers (treesize-free, webview2-x64-beta-native) with check_running.
+#
+# "Every app session" is every session listed as Running except SikuliX's own:
+# the harness runs this script in a `turbo run sikulixide` container, which is
+# Running for as long as the test is. A shortcut launch names its session after
+# the app (treesize-free, irfanview), not "test", so no fixed name would do.
+
+# Session names and image ids that belong to the harness, not to the app under test.
+_HARNESS_SESSIONS = ("sikulixide",)
+
+# Sessions listed as Running, other than the harness's: [(id, name, line)].
+#
+# From `turbo sessions --format=json` (full ids, runState), falling back to the
+# plain table (8-hex id prefix, which `turbo stop` also resolves) if the JSON
+# cannot be read. SikuliX's run() returns the command's exit code as its own
+# first line and the output after it, so the JSON has to be found inside that
+# text.
+def _running_sessions():
+    try:
+        import json
+        raw = run("turbo sessions --format=json")
+        start = raw.find("[")
+        if start >= 0:
+            found = []
+            for c in json.loads(raw[start:])[0]["result"]["containers"]:
+                if c.get("runState") != "Running":
+                    continue
+                images = " ".join(i.get("id", "") for i in (c.get("images") or []))
+                if c.get("name") in _HARNESS_SESSIONS or "sikulix" in images:
+                    continue
+                found.append((c["id"], c.get("name") or "", "%s %s [%s] Running" % (c["id"][:8], c.get("name"), images)))
+            return found
+    except:
+        Debug.user("sessions: JSON listing unreadable, using the table: %s" % sys.exc_info()[1])
+    found = []
+    for line in run("turbo sessions").splitlines():
+        cols = line.split()
+        if len(cols) < 2 or "Running" not in cols or not re.match(r"^[0-9a-f]{8,}$", cols[0]):
+            continue
+        if cols[1] in _HARNESS_SESSIONS or "sikulix" in line:
+            continue
+        found.append((cols[0], cols[1], line.strip()))
+    return found
+
+def _matches(session, key):
+    sid, name, _ = session
+    return key == name or sid.startswith(key) or key.startswith(sid)
+
+# Stop a session the test is done with, by name or id, and check that it ended.
+#
+# Used wherever a test stops a session: after the `turbo try` launch the harness
+# made, for a server or helper container (mongodbserver, sqlserver-express,
+# telnet), and for a console app whose window stays open by design.
+#
+# A bare run("turbo stop test") is fire-and-forget: nothing looks at what the
+# stop did. In App Tests run 48942366166 (chromium_chromium, xvm 26.12.12.1585)
+# `turbo stop` printed "[FTL] Error: Could not send the stop command to session
+# test#..." and returned -1, and Chromium stayed up for another 158 s. Its New
+# Tab window covered every window the test opened afterwards, and the test failed
+# at the end with nothing pointing at the stop. On the two passing runs of the
+# same build (48942363234, 48942368692) `turbo stop test` returned 0 and Chromium
+# exited 1.6 s and 2.2 s after StopContainer.
+#
+# The stop is issued once and never retried: a session that ignores `turbo stop`
+# is a product finding, so the test fails here, naming the stop. The exit code
+# alone does not decide it, because "Could not send the stop command" also shows
+# up when the session had already gone away (lightroomclassic, canary); the
+# session listing does. A session not listed as Running, gone, or a `run`
+# session listed as Stopped, counts as ended.
+def stop_session(name="test", timeout=30, poll=2):
+    output = run("turbo stop " + name)
+    started = time.time()
+    while True:
+        running = [s for s in _running_sessions() if _matches(s, name)]
+        waited = int(time.time() - started)
+        if not running:
+            Debug.user("stop_session: %s ended %d s after turbo stop" % (name, waited))
             return
-        time.sleep(delay)
-    Debug.user("check_running: still Running after %d s\n%s" % (max_retries * delay, output))
+        if waited >= timeout:
+            break
+        time.sleep(poll)
+    Debug.user("stop_session: %s still Running %d s after turbo stop\nturbo stop %s returned:\n%s"
+               % (name, timeout, name, output.strip()))
     save_hang_dumps()
-    assert "Running" not in output
+    raise Exception("session %s still Running %d s after `turbo stop %s`: %s"
+                    % (name, timeout, name, running[0][2]))
+
+# Check that every app session ended by itself.
+#
+# The app has been closed by the time this is called. A container goes away only
+# once its last process has exited, so an app that leaves a helper behind after
+# its window closes keeps the session Running. Wait up to `grace` seconds; on the
+# runs that pass, the sessions are gone at the first poll.
+#
+# A session still Running after `grace`:
+#   - Its processes are dumped to <Desktop>\<app>-vm-logs\hang-dumps\
+#     (save_hang_dumps), then it is stopped with stop_session(), so its VM logs
+#     are complete and nothing is left over for the next test.
+#   - on_linger="fail" (the default): the test then fails, naming the sessions.
+#   - on_linger="stop": the test passes and the log records the linger. This is
+#     for the apps known to leave processes behind after a clean quit, where
+#     that is the app's behaviour and not Turbo's. Acrobat Reader keeps AcroRd32,
+#     the AcroCEF hosts and AdobeCollabSync alive for minutes after Ctrl+Q (App
+#     Tests 34097578991: still Running after 180 s; the 09-06 diagnostic run's VM
+#     log showed every process alive 366 s later). What is still Turbo's job, the
+#     stop, is checked all the same, and no dumps are taken.
+#
+# Once every session has ended, their VM logs are complete and are wiped if the
+# test launches the app again, so they are copied out now (collect_vm_logs).
+#
+# Returns True when every session ended by itself, False when one had to be
+# stopped (on_linger="stop" only; on "fail" the test has failed by then).
+def end_sessions(grace=60, on_linger="fail", delay=5):
+    started = time.time()
+    while True:
+        running = _running_sessions()
+        if not running:
+            waited = int(time.time() - started)
+            if waited:
+                Debug.user("end_sessions: every app session ended after %d s" % waited)
+            collect_vm_logs()
+            return True
+        if time.time() - started >= grace:
+            break
+        time.sleep(delay)
+    listing = "\n".join(line for _, _, line in running)
+    Debug.user("end_sessions: still Running %d s after the app was closed:\n%s" % (grace, listing))
+    if on_linger != "stop":
+        save_hang_dumps()
+    for sid, _, _ in running:
+        stop_session(sid)
+    collect_vm_logs()
+    if on_linger == "stop":
+        Debug.user("end_sessions: stopped what was still Running (on_linger=\"stop\")")
+        return False
+    raise AssertionError("still Running %d s after the app was closed (stopped since): %s"
+                         % (grace, "; ".join(line for _, _, line in running)))
+
+# Earlier names, kept so a branch written against them still runs. They all go
+# through end_sessions(); new code calls end_sessions() or stop_session().
+def check_running(max_retries=12, delay=5):
+    return end_sessions(grace=max_retries * delay, delay=delay)
+
+def end_session(grace=60, delay=5):
+    return end_sessions(grace=grace, on_linger="stop", delay=delay)
+
+def check_stopped(name="test"):
+    return end_sessions(grace=30)
 
 # Write a full memory dump of every process still running in the test's containers,
-# for a session that outlived its app (check_running), to
-# <Desktop>\<app>-vm-logs\hang-dumps\ with a process tree in processes.txt.
+# for a session that outlived its app (end_sessions) or ignored `turbo stop`
+# (stop_session), to <Desktop>\<app>-vm-logs\hang-dumps\ with a process tree in
+# processes.txt.
 #
 # The client log only says the session never ended. In App Tests run 50250481160
 # (client 26.12.18.1), jamsoftware_treesize-free and
@@ -734,7 +830,8 @@ def check_running(max_retries=12, delay=5):
 # has to carry its own evidence: which process kept the container alive, and
 # what its threads were waiting on. The dumps travel with the VM logs, which the
 # CI harness uploads on every run, and not in CRASH_DUMP_DIR, whose dumps mark
-# the run as a crash. Best-effort: it never changes the verdict.
+# the run as a crash. Best-effort: it never changes the verdict. A second call
+# in the same test adds to the same folder.
 def save_hang_dumps():
     try:
         script = os.path.abspath(sys.argv[0])
@@ -742,77 +839,11 @@ def save_hang_dumps():
         app = os.path.basename(test_dir)
         ps1 = os.path.join(os.path.dirname(test_dir), "!include", "Save-ContainerDumps.ps1")
         out_dir = os.path.join(desktop, app + "-vm-logs", "hang-dumps")
-        Debug.user("check_running: dumping the processes still in the session to %s" % out_dir)
+        Debug.user("hang dump: dumping the processes still in the app sessions to %s" % out_dir)
         output = run('powershell -NoProfile -ExecutionPolicy Bypass -File "%s" -OutDir "%s"' % (ps1, out_dir))
-        Debug.user("check_running: %s" % output)
+        Debug.user("hang dump: %s" % output)
     except:
-        Debug.user("check_running: hang dump failed: %s" % sys.exc_info()[1])
-
-# Give the most recently created session a bounded chance to end on its own,
-# then stop it and assert that the stop worked.
-#
-# Some apps close their window and leave their process tree behind: Acrobat
-# Reader keeps AcroRd32, the AcroCEF sign-in/AI hosts and AdobeCollabSync alive
-# for minutes after Ctrl+Q (App Tests 34097578991: still Running after 180 s;
-# the 09-06 diagnostic run's VM log showed every process alive 366 s later,
-# with new RdrCEF renderers still spawning). On the runs that pass the session
-# is gone at the first poll, so the outcome is bimodal and no wait is long
-# enough to be safe. That is the app's behaviour, not the product's, so record
-# it and move on: after `grace` seconds stop the session ourselves and check
-# that the container can be torn down - which is the part that is Turbo's job.
-#
-# paintdotnet and azuredatastudio already stop their session before
-# check_running(); this does the same, but only when the app has not exited by
-# itself, so a clean quit still shows up as one in the log.
-#
-# The session is stopped by id, never with `turbo stop -a`: the sikulixide
-# container running this very script is a session too.
-def end_session(grace=60, delay=5):
-    started = time.time()
-    while True:
-        output = run("turbo sessions -l")
-        if "Running" not in output:
-            Debug.user("end_session: the session exited on its own after %d s" % int(time.time() - started))
-            collect_vm_logs()
-            return True
-        if time.time() - started >= grace:
-            break
-        time.sleep(delay)
-    session = _latest_session_id()
-    Debug.user("end_session: still Running after %d s, stopping %s\n%s" % (grace, session or "?", output))
-    if not session:
-        # Nothing to address the stop to; fall through to the assertion so the
-        # listing above is what the failure reports.
-        assert "Running" not in output
-    run("turbo stop " + session)
-    check_running()
-    return False
-
-# Id of the most recently created session: the full id from `turbo sessions -l
-# --format=json`, falling back to the first column of the plain listing (an
-# 8-hex prefix, which `turbo stop` also resolves). None if neither yields one.
-#
-# SikuliX's run() returns the command's exit code as its own first line and the
-# output after it, so the JSON has to be found inside that text - json.loads()
-# on the whole string always throws. Probe run 34279763399 exercised this path
-# and caught exactly that: it fell through to the 8-hex prefix every time, and
-# the JSON branch was dead code that only cost an extra `turbo sessions -l`.
-def _latest_session_id():
-    try:
-        import json
-        raw = run("turbo sessions -l --format=json")
-        start = raw.find("[")
-        if start >= 0:
-            containers = json.loads(raw[start:])[0]["result"]["containers"]
-            if containers:
-                return containers[0]["id"]
-    except:
-        pass
-    for line in run("turbo sessions -l").splitlines():
-        token = line.split(None, 1)[0] if line.strip() else ""
-        if re.match(r"^[0-9a-f]{8,}$", token):
-            return token
-    return None
+        Debug.user("hang dump: failed: %s" % sys.exc_info()[1])
 
 # Turbo VM logs.
 #

@@ -17,4 +17,4 @@ with open(output, 'r') as file:
     assert("our score and seven years ago" in content)
 
 # Check if the session terminates.
-util.check_stopped("test")
+util.end_sessions()

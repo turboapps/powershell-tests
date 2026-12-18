@@ -60,7 +60,7 @@ if exists("GPUSniffer_error.png",30):
 fail_on_compat_report(30)
 wait("me_window.png",15)
 type("q", Key.CTRL)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + util.get_shortcut_path_by_prefix(util.start_menu, "Adobe Media Encoder"))
@@ -91,4 +91,4 @@ type("q", Key.CTRL)
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

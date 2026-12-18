@@ -71,7 +71,7 @@ if exists("adobe_login_team.png",10):
     click(Pattern("adobe_login_continue.png").similar(0.80))
 dismiss_first_run_modals()
 wait("lightroom_window.png")
-run("turbo stop test")
+util.stop_session("test")
 closeApp("Command Prompt")
 
 # Launch the app.
@@ -114,7 +114,7 @@ type(Key.F4, Key.ALT)
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()
 
 # Export might be slow.
 assert(util.file_exists(os.path.join(util.desktop, "Nikon-D3500-Shotkit.jpg"), 5))

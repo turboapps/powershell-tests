@@ -86,7 +86,7 @@ if exists("adobe_login_team.png",10):
     click(Pattern("adobe_login_continue.png").similar(0.80))
 
 wait_pr_window(60)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + util.get_shortcut_path_by_prefix(util.start_menu, "Adobe Premiere Pro"))
@@ -115,4 +115,4 @@ if exists("dont-save.png",10):
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

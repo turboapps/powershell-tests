@@ -37,8 +37,8 @@ wait(5)
 util.navigate_browser("Edge", "localhost:9200/_snapshot/cve_backup", "cve-backup.png")
 type(Key.F4, Key.ALT)
 
-run("turbo stop test")
+util.stop_session("test")
 wait(10)
 
 # Check if the session terminates.
-util.check_stopped("test")
+util.end_sessions()

@@ -11,7 +11,7 @@ util.pre_test()
 # Test of `turbo run`.
 wait("tips.png",120)
 type(Key.ESC)
-run("turbo stop test")
+util.stop_session("test")
 wait(10)
 
 # Launch the app.
@@ -33,4 +33,4 @@ type(Key.F4, Key.ALT)
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

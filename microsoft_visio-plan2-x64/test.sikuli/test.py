@@ -35,7 +35,7 @@ if exists("privacy-close.png",10):
 wait(5)
 wait("basic_diagram.png")
 type(Key.F4, Key.ALT)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "Visio.lnk"))
@@ -80,4 +80,4 @@ type(Key.F4, Key.ALT)
 wait(45)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

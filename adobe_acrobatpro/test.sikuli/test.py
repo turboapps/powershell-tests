@@ -144,7 +144,7 @@ if exists("adobe_login_team.png",10):
 # below is still the assertion and still leaves the usual FAILED frame.
 if not util.focus_and_wait("Acrobat", "pdf_window.png", attempts=6, poll=5):
     wait("pdf_window.png", 5)
-run("turbo stop test")
+util.stop_session("test")
 closeApp("Command Prompt")
 
 # Launch the app by Start menu shortcut.
@@ -246,7 +246,7 @@ util.close_app("Edge")
 # Edge is the foreground window until it is. In App Tests run 38432578750 the
 # step frame taken right before the Alt+F4 below still shows the help page in
 # front, so the Alt+F4 closed Edge instead of Acrobat, Acrobat stayed up with the
-# document open, and the run failed 90 s later in check_running ("still Running
+# document open, and the run failed 90 s later in end_sessions ("still Running
 # after 60 s") with nothing pointing at the cause. Wait for the help page to be
 # gone - force it if Edge ignored the request.
 if not waitVanish("help_url.png", 20):
@@ -261,7 +261,7 @@ if not waitVanish("help_url.png", 20):
 # App("Acrobat").focus(), which can pick another of Acrobat's top-level windows),
 # and Acrobat still ignored the keystroke. Click the page to activate the main
 # window, then check the document actually went away, so a lost close fails here
-# instead of 90 s later in check_running.
+# instead of 90 s later in end_sessions.
 #
 # Anchor on the document's tab, not on the page. From 2026-11-06 Acrobat
 # sometimes opens its "Ask AI Assistant" side pane on this second view of the
@@ -291,4 +291,4 @@ close_acrobat()
 wait(30)
 
 # Check if the session terminates after closing the app.
-util.check_running()
+util.end_sessions()

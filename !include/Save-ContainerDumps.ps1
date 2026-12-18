@@ -147,5 +147,5 @@ try {
 } catch {
     Say "hang dump failed: $_"
 } finally {
-    try { $summary | Set-Content -LiteralPath (Join-Path $OutDir 'processes.txt') -Encoding UTF8 } catch { }
+    try { $summary | Add-Content -LiteralPath (Join-Path $OutDir 'processes.txt') -Encoding UTF8 } catch { }
 }

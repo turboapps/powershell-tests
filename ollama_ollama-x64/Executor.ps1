@@ -76,8 +76,12 @@ try {
     $logLines += "ERROR: $($_.Exception.Message)"
     $TestResult = 1
 } finally {
-    # Stop the detached session started by TryTurboApp.
-    turbo stop test
+    # Stop the detached session started by TryTurboApp, and check that it ended.
+    $stopError = StopTurboSession -name test
+    if ($stopError) {
+        $logLines += "ERROR: $stopError"
+        $TestResult = 1
+    }
     Set-Content -Path $testLog -Value $logLines
 }
 

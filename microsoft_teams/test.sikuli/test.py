@@ -10,7 +10,7 @@ util.pre_test()
 
 # Test of `turbo run`.
 wait("teams_window.png",60)
-run("turbo stop test")
+util.stop_session("test")
 wait(20)
 
 # Launch the app.
@@ -61,4 +61,4 @@ click("tray_menu.png")
 wait(20)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

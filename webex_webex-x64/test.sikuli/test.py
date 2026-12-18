@@ -14,7 +14,7 @@ util.pre_test()
 wait("webex_eula.png",120)
 click(Pattern("webex_eula.png").targetOffset(-94,242))
 wait("welcome.png")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "Webex", "Webex.lnk"))
@@ -62,4 +62,4 @@ os.system('cmd /c taskkill /f /im "webexhost.exe" /t')
 wait(20)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

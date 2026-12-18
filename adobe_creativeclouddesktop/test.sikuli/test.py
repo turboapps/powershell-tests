@@ -36,7 +36,7 @@ if exists("adobe_login_team.png",10):
 if exists("grafx-warning.png",15):
     click(Pattern("grafx-warning.png").targetOffset(255,11))
 wait("photoshop-menu-bar.png",15)
-run("turbo stop test")
+util.stop_session("test")
 wait(20)
 
 # Launch the app.
@@ -104,7 +104,7 @@ if exists("try-later-button.png",10):
     click("try-later-button.png")
 type("q",Key.CTRL)
 # Should anything still leave sample.PNG modified, Ctrl+Q asks "Save changes to
-# the Adobe Photoshop document ...?" and Photoshop stays open until check_running
+# the Adobe Photoshop document ...?" and Photoshop stays open until end_sessions
 # fails (App Tests 48884892122, line 97, when Export As was opened by shortcut).
 # The export is already checked above, so answer No.
 if exists("ps-save-changes.png", 15):
@@ -112,4 +112,4 @@ if exists("ps-save-changes.png", 15):
 wait(30)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

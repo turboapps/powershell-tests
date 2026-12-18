@@ -31,7 +31,7 @@ if exists("adobe_login_signout_others.png",120):
 if exists("adobe_login_team.png",10):
     click(Pattern("adobe_login_continue.png").similar(0.80))
 wait("animate-launched.png",20)
-run("turbo stop test")
+util.stop_session("test")
 closeApp("Command Prompt")
 
 # Launch the app.
@@ -132,4 +132,4 @@ type("q",Key.CTRL)
 
 # Check if the session terminates.
 wait(10)
-util.check_running()
+util.end_sessions()

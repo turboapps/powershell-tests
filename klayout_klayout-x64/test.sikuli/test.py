@@ -16,7 +16,7 @@ wait("klayout-open.png",60)
 wait(5)
 closeApp("KLayout")
 wait(5)
-run("turbo stop test")
+util.stop_session("test")
 wait(10)
 
 
@@ -123,4 +123,4 @@ closeApp("Macro Development")
 closeApp("KLayout")
 
 # Check if the session terminates.
-util.check_stopped("test")
+util.end_sessions()

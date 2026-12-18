@@ -14,7 +14,7 @@ util.pre_test()
 wait("welcome.png")
 wait(3)
 type(Key.F4, Key.ALT) # Close app.
-run("turbo stop test")
+util.stop_session("test")
 
 # Test basic app functions.
 run("explorer " + os.path.join(util.desktop, "GitHub Desktop.lnk"))
@@ -34,9 +34,9 @@ wait("current-repo.png")
 # after the clone GitHub Desktop briefly drops back to "Let's get started!"
 # and only then renders the repository ("No local changes"). Closing the app
 # in that window leaves some of its processes running, so the container never
-# stops and check_running() fails (App Tests run 42303177385, where the fixed
+# stops and end_sessions() fails (App Tests run 42303177385, where the fixed
 # wait(10) ended on the "Let's get started!" screen). Wait for the loaded
-# repository view itself, and fail here rather than at check_running if it never comes.
+# repository view itself, and fail here rather than at end_sessions if it never comes.
 if not exists("no-local-changes.png", 120):
     raise FindFailed("GitHub Desktop did not finish loading the cloned Hello-World repository "
                      "(no 'No local changes' view within 120 s of the toolbar showing it)")
@@ -46,4 +46,4 @@ type(Key.F4, Key.ALT) # Close app.
 wait(60) # Wait for session to close.
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

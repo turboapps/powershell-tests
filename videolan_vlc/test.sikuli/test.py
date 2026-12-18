@@ -14,7 +14,7 @@ util.pre_test()
 
 # Test of `turbo run`.
 wait("vlc_window.png",60)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "VideoLAN", "VLC media player.lnk"))
@@ -101,12 +101,12 @@ assert closed, "the skinned VLC window was still on screen after 3 Ctrl+Q"
 
 # Check if the session terminates.
 #
-# check_running() reported that lost keystroke as a container that would not
+# end_sessions() reported that lost keystroke as a container that would not
 # terminate, 60 s and one screen away from the step actually at fault. It is the
 # wrong assertion to carry it: in every passing run the session is already gone
 # at the first poll, so there is no evidence a longer budget buys anything, and
-# the close above now fails where the evidence is. end_session() still asserts
+# the close above now fails where the evidence is. end_sessions() still asserts
 # if the session cannot be stopped, so a real teardown defect goes on failing -
 # it only stops an app that lingers after its window has demonstrably closed
 # from failing the run.
-util.end_session()
+util.end_sessions(on_linger="stop")

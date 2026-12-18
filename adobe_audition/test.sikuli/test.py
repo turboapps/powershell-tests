@@ -35,7 +35,7 @@ if exists("adobe_login_team.png",10):
 
 wait("audition-title-bar.png",15)
 wait(5)
-run("turbo stop test")
+util.stop_session("test")
 wait(5)
 closeApp("Command Prompt")
 
@@ -65,11 +65,10 @@ wait(10)
 assert(util.file_exists(os.path.join(os.environ['USERPROFILE'], "Documents\\sample_01.mp3"), 5))
 type("q",Key.CTRL)
 wait(10)
-os.system('cmd /c taskkill /f /im "adobe audition.exe" /t')  # adobe bug prevents process from ending
 
 # Check that the session can be ended. A known Adobe bug leaves Audition's
-# processes running after it quits, and even after the taskkill above the
-# session was still Running 100 s later on every run of App Tests 41147648349,
-# 41147655940 and 41147663573. That is the app's behaviour, not Turbo's: give
+# processes running after it quits. It used to be killed here with taskkill /t,
+# and even after that the session was still Running 100 s later on every run of
+# App Tests 41147648349, 41147655940 and 41147663573. That is the app's behaviour, not Turbo's: give
 # it a minute to leave on its own, then stop the session and require that to work.
-util.end_session(grace=60)
+util.end_sessions(on_linger="stop")

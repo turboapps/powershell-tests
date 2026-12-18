@@ -30,4 +30,4 @@ type(Key.ENTER)
 wait(5)
 
 # Check if the session terminates.
-util.check_stopped("test")
+util.end_sessions()

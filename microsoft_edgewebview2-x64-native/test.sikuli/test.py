@@ -28,7 +28,7 @@ wait("email-prompt.png")
 wait(5)
 type(Key.F4, Key.ALT)
 wait(5)
-run("turbo stop test")
+util.stop_session("test")
 
 
 # Launch the app.
@@ -100,7 +100,7 @@ type(Key.F4, Key.ALT)
 wait(30)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()
 
 # The Edge DLLs (Edge, Edge Beta, EdgeWebView) must load from the native install, not
 # be faulted into the container's sandbox.

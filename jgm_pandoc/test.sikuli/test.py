@@ -102,4 +102,4 @@ wait(5)
 
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

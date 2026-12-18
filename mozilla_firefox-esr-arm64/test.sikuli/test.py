@@ -28,7 +28,7 @@ for stale in (htm_location, save_location):
 
 # Test of `turbo run`.
 wait(Pattern("firefox_window.png").similar(0.60),60)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 util.launch_shortcut("Firefox.lnk", "Firefox ESR ARM64.lnk")
@@ -121,4 +121,4 @@ type("q", Key.CTRL + Key.SHIFT)
 sleep(5)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

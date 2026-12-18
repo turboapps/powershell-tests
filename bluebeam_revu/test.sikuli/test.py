@@ -256,7 +256,7 @@ dismiss_open_prompts()
 # closeApp, and at 13:54 still showed Revu with the Windows Default apps page
 # covering the exact rect the default-viewer prompt renders in: the prompt this
 # test used to block on had simply arrived minutes after the document instead of
-# never, and a Revu with a modal up does not act on a close. check_running then
+# never, and a Revu with a modal up does not act on a close. end_sessions then
 # spent its whole 60 s budget on a `revu` session that was never going to end
 # and failed the run there, pointing at container teardown rather than at the
 # close that never happened.
@@ -313,4 +313,4 @@ while time.time() < deadline:
 # down - which is Turbo's job rather than Revu's - instead of failing the run on
 # the app's own habits. On a healthy run it returns at the first poll and this
 # costs nothing. paintdotnet and azuredatastudio end the same way.
-util.end_session()
+util.end_sessions(on_linger="stop")

@@ -84,7 +84,7 @@ wait(10)
 assert(util.file_exists(os.path.join(os.environ['USERPROFILE'], "Documents\\Adobe\\Character Animator\\Scene - Lacy Starter.mp4"), 5))
 # A finished export opens File Explorer on Documents\Adobe\Character Animator,
 # and that window takes the foreground, so a bare Ctrl+Q went to Explorer and
-# Character Animator never quit (check_running: still Running after 60 s).
+# Character Animator never quit (end_sessions: still Running after 60 s).
 # Bring the app back first. Its title is "Adobe Character Animator 2026"; the
 # Explorer window is just "Character Animator", so the prefix tells them apart.
 # Explorer can open late (run 38093026114: it was still painting a blank frame
@@ -103,4 +103,4 @@ for attempt in range(4):
     wait(15)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

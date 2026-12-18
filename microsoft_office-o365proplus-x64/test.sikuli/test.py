@@ -63,7 +63,7 @@ if exists("office_signin.png",120):
 wait(10) # wait for welcome window to go away
 wait("word_window.png",15)
 type(Key.F4, Key.ALT)
-run("turbo stop test")
+util.stop_session("test")
 
 
 # Word.
@@ -205,7 +205,7 @@ util.close_window("word_result_5.png", refocus="word_result_5.png")
 os.system('cmd /c taskkill /f /im "smartscreen.exe" /t')
 
 # Check if the session terminates.
-util.check_running(12, 5) # retry 12 times and delay 5s
+util.end_sessions() # retry 12 times and delay 5s
 
 # Excel.
 save_location = os.path.join((os.environ["USERPROFILE"]), "Documents", "Book1.xlsx")
@@ -231,7 +231,7 @@ type("w", Key.CTRL)
 # Prove the workbook actually closed. If Excel drops the Ctrl+W, nothing below
 # notices: the reopen's wait("excel_result.png") matches the window that never
 # closed, the csv opens in a second window, and the test fails 60 s later in
-# check_running with Book1 still on screen - App Tests run 40980991791
+# end_sessions with Book1 still on screen - App Tests run 40980991791
 # (business), where both Ctrl+W here were ignored (step frames 107-110 show
 # Book1 unchanged; in passing runs the sheet is gone 1 s after Ctrl+W, and
 # excel_result.png scores 0.93 on Book1 vs 0.25 on the empty window). A lost
@@ -262,7 +262,7 @@ util.close_window("excel_csv.png", refocus="excel_csv.png")
 os.system('cmd /c taskkill /f /im "smartscreen.exe" /t')
 
 # Check if the session terminates.
-util.check_running(12, 5) # retry 12 times and delay 5s
+util.end_sessions() # retry 12 times and delay 5s
 
 
 # Outlook.
@@ -360,7 +360,7 @@ wait(15)
 outlook_window = Pattern("outlook_items.png").similar(0.9)
 util.close_window(outlook_window, refocus=outlook_window)
 os.system('cmd /c taskkill /f /im "smartscreen.exe" /t')
-util.check_running(12, 5) # retry 12 times and delay 5s
+util.end_sessions() # retry 12 times and delay 5s
 
 
 # PowerPoint.
@@ -480,7 +480,7 @@ util.close_window("ppt_result_4.png", refocus="ppt_result_4.png")
 os.system('cmd /c taskkill /f /im "smartscreen.exe" /t')
 
 # Check if the session terminates.
-util.check_running(12, 5) # retry 12 times and delay 5s
+util.end_sessions() # retry 12 times and delay 5s
 
 
 # OneNote.
@@ -593,7 +593,7 @@ os.system('cmd /c taskkill /f /im "smartscreen.exe" /t')
 
 
 # Check if the session terminates.
-util.check_running(12, 5) # retry 12 times and delay 5s
+util.end_sessions() # retry 12 times and delay 5s
 
 
 # Access.
@@ -670,4 +670,4 @@ os.system('cmd /c taskkill /f /im "smartscreen.exe" /t')
 
 
 # Check if the session terminates.
-util.check_running(12, 5) # retry 12 times and delay 5s
+util.end_sessions() # retry 12 times and delay 5s

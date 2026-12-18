@@ -90,7 +90,7 @@ wait("help.png")
 wait(5)
 click(Pattern("help.png").targetOffset(130,-24))
 type(Key.F4, Key.ALT)
-run("turbo stop test")
+util.stop_session("test")
 wait(10)
 
 # Launch the app by Start menu shortcut.
@@ -161,4 +161,4 @@ run('turbo run nsa/ghidra --using eclipse/temurin --isolate=merge-user --trigger
 assert(util.file_exists(os.path.join(project_path_headless, "ghidra-project-headless.gpr"), 5))
 
 # Check if the session terminates after closing the app.
-util.check_running()
+util.end_sessions()

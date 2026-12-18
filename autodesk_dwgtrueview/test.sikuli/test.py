@@ -96,7 +96,7 @@ if util.wait_process_gone("dwgviewr.exe", 120) < 0:
     # so only an error in the test log fails the job.
     raise FindFailed("dwgtrueview: Alt+F4 did not close DWG TrueView within 120 s; "
                      "foreground window %s" % fg)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + util.get_shortcut_path_by_prefix(util.start_menu, "DWG TrueView"))
@@ -138,4 +138,4 @@ os.system('cmd /c taskkill /f /im "AdskAccessService.exe" /t')
 wait(20)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

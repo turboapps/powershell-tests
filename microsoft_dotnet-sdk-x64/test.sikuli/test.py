@@ -22,8 +22,8 @@ paste('dotnet new console -n TestConsole -o "%USERPROFILE%\Desktop\dotnet\projec
 wait(3)
 type(Key.ENTER)
 wait("restore_succeeded.png")
-run("turbo stop test")
+util.stop_session("test")
 wait(10)
 
 # Check if the session terminates.
-util.check_stopped("test")
+util.end_sessions()

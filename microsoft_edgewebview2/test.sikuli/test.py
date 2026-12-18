@@ -31,4 +31,4 @@ type(Key.F4, Key.ALT)
 wait(20)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

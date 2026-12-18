@@ -19,7 +19,7 @@ util.pre_test()
 # Where the zip and unzip steps write. Remove leftovers from a previous run on
 # the same machine first: with the archive and the extracted folder already
 # present, 7-Zip's extract step raises a confirm-replace prompt the script does
-# not expect, 7-Zip stays open behind it, and the run fails at check_running
+# not expect, 7-Zip stays open behind it, and the run fails at end_sessions
 # (seen on os-testvalidation, 2026-09-04). The file_exists asserts below would
 # also pass on the stale files even if this run's zip or unzip had failed.
 zip_folder = os.path.join(util.desktop, "7-zip-test")
@@ -28,7 +28,7 @@ if os.path.exists(zip_folder):
 
 # `turbo run` should launch the app.
 wait("zip_add.png")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app by Start menu shortcut.
 run("explorer " + os.path.join(util.start_menu, "7-Zip", "7-Zip File Manager.lnk"))
@@ -87,4 +87,4 @@ type(Key.F4, Key.ALT) # Close the Explorer window.
 wait(20)
 
 # Check if the session terminates after closing the app.
-util.check_running()
+util.end_sessions()

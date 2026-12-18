@@ -12,7 +12,7 @@ util.pre_test()
 if exists("survey.png"):
     click(Pattern("survey.png").targetOffset(42,0))
 wait("fiddler_window.png")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "Fiddler Classic.lnk"))
@@ -40,4 +40,4 @@ type(Key.F4, Key.ALT)
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

@@ -12,7 +12,7 @@ util.pre_test(no_min=True)
 
 # Test of `turbo run`.
 wait("jre_cmd.png")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "Temurin JDK LTS ARM64.lnk"))
@@ -31,4 +31,4 @@ type(Key.F4, Key.ALT)
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

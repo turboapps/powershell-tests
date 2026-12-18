@@ -79,7 +79,7 @@ util.launch_adobe_cc(username, password)
 # Test turbo run
 subprocess.Popen("turbo run indesign --using=creativeclouddesktop,isolate-edge-wc --offline --enable=disablefontpreload --network=test --name=test" + util.read_extra())
 wait_indesign_window()
-run("turbo stop test")
+util.stop_session("test")
 # The next wait must not match the stopped instance's window (see adobe_incopy,
 # where `turbo stop` returned while the dead window was still painted).
 assert waitVanish("indesign_window.png", 120), "the stopped InDesign window is still on screen"
@@ -131,4 +131,4 @@ click(Pattern("save.png").targetOffset(101,25))
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

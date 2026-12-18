@@ -41,7 +41,7 @@ def wait_compass(attempts=4, budget=15):
 click(Pattern("DX_mode.png").targetOffset(33,21))
 wait_compass()
 wait(3)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + util.get_shortcut_path_by_prefix(util.desktop, "Google Earth Pro"))
@@ -82,4 +82,4 @@ click("discard.png")
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

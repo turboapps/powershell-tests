@@ -10,7 +10,7 @@ util.pre_test()
 
 # Test of `turbo run`.
 wait("r_window.png",60)
-run("turbo stop test")
+util.stop_session("test")
 if exists("save_ws.png"):
     click(Pattern("save_ws.png").targetOffset(6,54))
 
@@ -70,4 +70,4 @@ click("save_ws.png")
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

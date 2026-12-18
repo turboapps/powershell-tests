@@ -30,8 +30,8 @@ wait("app.png", 30)
 wait(5)
 util.close_app("Edge")
 wait(5)
-run("turbo stop test")
+util.stop_session("test")
 wait(10)
 
 # Check if the session terminates.
-util.check_stopped("test")
+util.end_sessions()

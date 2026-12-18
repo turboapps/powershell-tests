@@ -14,7 +14,7 @@ util.pre_test()
 
 # Test of `turbo run`.
 wait("setup.png", 60)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "Inkscape", "Inkscape.lnk"))
@@ -60,4 +60,4 @@ type(Key.F4, Key.ALT)
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

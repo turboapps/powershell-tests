@@ -17,7 +17,7 @@ password = credentials.get("password")
 
 # Test of `turbo run`.
 wait("putty_window.png")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the telnet server
 hk_telnet_server = os.path.join(script_path, os.pardir, "resources", "hk-telnet-server.exe")
@@ -61,7 +61,7 @@ wait("logged_in.png")
 type(Key.F4, Key.ALT)
 click(Pattern("close.png").targetOffset(23,38))
 click("telnet-exit.png")
-run("turbo stop telnet")
+util.stop_session("telnet")
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

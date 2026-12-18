@@ -110,7 +110,7 @@ def confirm_save_options(path):
 # Test of `turbo run`.
 subprocess.Popen("turbo run illustrator --using=creativeclouddesktop,isolate-edge-wc --offline --enable=disablefontpreload --network=test --name=test" + util.read_extra())
 wait_for_home(300)
-run("turbo stop test")
+util.stop_session("test")
 wait(10)
 
 # Launch the app.
@@ -140,4 +140,4 @@ type("q",Key.CTRL)
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

@@ -11,7 +11,7 @@ util.pre_test()
 
 # Test of `turbo run`.
 wait("winscp_window.png")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "WinSCP.lnk"))
@@ -59,4 +59,4 @@ click("save_workspace.png")
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

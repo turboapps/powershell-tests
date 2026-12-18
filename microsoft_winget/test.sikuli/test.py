@@ -31,11 +31,11 @@ type(Key.ENTER)
 wait("help.png")
 util.paste_text("exit", 2)
 type(Key.ENTER)
-run("turbo stop test")
+util.stop_session("test")
 wait(20)
 
 # Check if the session terminates.
-util.check_stopped("test")
+util.end_sessions()
 
 # Check if wingetcreate is installed successfully by winget.
 wait(3)

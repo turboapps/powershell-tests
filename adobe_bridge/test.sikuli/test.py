@@ -34,7 +34,7 @@ if exists("gpu_warning.png"):
 if exists("bridge_new.png"):
     type(Key.ESC)
 wait("bridge_window.png")
-run("turbo stop test")
+util.stop_session("test")
 closeApp("Command Prompt")
 
 # Launch the app.
@@ -78,4 +78,4 @@ type(Key.F4, Key.ALT)
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

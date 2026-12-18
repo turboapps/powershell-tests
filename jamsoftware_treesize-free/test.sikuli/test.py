@@ -14,7 +14,7 @@ util.pre_test()
 wait("select-directory.png")
 type(Key.F4, Key.ALT)
 wait(5)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + util.get_shortcut_path_by_prefix(os.path.join(util.start_menu, "TreeSize Free"), "TreeSize Free"))
@@ -53,4 +53,4 @@ type(Key.F4, Key.ALT)
 wait(5)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

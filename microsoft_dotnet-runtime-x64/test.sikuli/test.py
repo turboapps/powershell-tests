@@ -21,8 +21,8 @@ paste(os.path.join(script_path, os.pardir, "resources", "TestConsole.exe-x64", "
 wait(3)
 type(Key.ENTER)
 wait("console_test.png")
-run("turbo stop test")
+util.stop_session("test")
 wait(10)
 
 # Check if the session terminates.
-util.check_stopped("test")
+util.end_sessions()

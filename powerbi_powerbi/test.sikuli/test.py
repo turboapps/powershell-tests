@@ -192,4 +192,4 @@ wait(20)
 # window well past the default 60 s budget: the session still showed Running after
 # all 12 polls in App Tests runs 33676687141 and 33849047386 although the window was
 # already gone. Allow 36 x 5 s = 3 min; the polls return as soon as the session exits.
-util.check_running(max_retries=36)
+util.end_sessions(grace=180)

@@ -24,7 +24,7 @@ wait("add-connection-button.png")
 type("q", Key.CTRL)
 wait(3)
 type(Key.ENTER)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "MongoDB", "MongoDB Compass.lnk"))
@@ -72,8 +72,8 @@ wait(5)
 type("q", Key.CTRL)
 wait(3)
 type(Key.ENTER)
-run("turbo stop mongodbserver")
+util.stop_session("mongodbserver")
 wait(20)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

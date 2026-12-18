@@ -42,7 +42,7 @@ def wait_google(timeout=30):
 
 # Test of `turbo run`.
 wait("new-tab.png")
-run("turbo stop test")
+util.stop_session("test")
 wait(10)
 
 # Launch the app.
@@ -135,7 +135,7 @@ if App("Edge").isRunning(10):
 wait(20)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()
 
 # The Edge DLLs (Edge, Edge Beta, EdgeWebView) must load from the native install, not
 # be faulted into the container's sandbox.

@@ -12,7 +12,7 @@ util.pre_test()
 
 # Test of `turbo run`.
 wait("npp_window.png")
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "Notepad++.lnk"))
@@ -41,4 +41,4 @@ type(Key.F4, Key.ALT)
 type(Key.F4, Key.ALT) # Close the explorer window
 wait(20)
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

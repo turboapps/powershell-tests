@@ -34,7 +34,7 @@ type(Key.F4, Key.ALT)
 # p = 0.024). Wait on the process rather than on the session, as
 # autodesk_dwgtrueview does for the same reason.
 util.wait_process_gone("tabpublic.exe", 120)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + util.get_shortcut_path_by_prefix(util.start_menu, "Tableau Public"))
@@ -115,4 +115,4 @@ if exists("save-changes-prompt.png"):
 wait(20)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

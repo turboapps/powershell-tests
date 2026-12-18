@@ -39,7 +39,7 @@ if exists("warning.png",60):
     wait(2)
     type(Key.ENTER)
 wait("new-file-button.png",20)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + util.get_shortcut_path_by_prefix(util.start_menu, "Adobe After Effects"))
@@ -82,4 +82,4 @@ click("save_no.png")
 wait(10)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

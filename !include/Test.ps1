@@ -370,7 +370,7 @@ function TryTurboApp {
     # `try` removes the session - sandbox and VM logs included - the moment it
     # ends, so on a diagnostic run (--diagnostic in -extra) the same launch is
     # made with `run`: the session then persists until the next PrepareTest's
-    # `turbo rm -a`, and CollectVmLogs / util.check_running() can copy its logs
+    # `turbo rm -a`, and CollectVmLogs / util.end_sessions() can copy its logs
     # after it has stopped. Everything else about the command is identical.
     # util.try_verb() makes the same choice for launches a test issues itself.
     # A `try` session's logs are not lost either way: Start-VmLogLinker links
@@ -400,6 +400,34 @@ function TryTurboApp {
 }
 
 # Run `turbo run` command for the app (image).
+# Stop a session the test is done with and check that it ended: the PowerShell
+# counterpart of util.stop_session(), for the tests that have no SikuliX script
+# (ollama). A bare `turbo stop test` is fire-and-forget; this fails the test when
+# the session is still listed as Running $timeout seconds after the stop.
+# Returns $null when the session ended, else the reason.
+function StopTurboSession {
+    param([string]$name = "test", [int]$timeout = 30)
+    $stopOutput = (& turbo stop $name 2>&1 | Out-String).Trim()
+    $deadline = (Get-Date).AddSeconds($timeout)
+    while ($true) {
+        $running = @()
+        try {
+            $listing = (& turbo sessions --format=json 2>$null | Out-String) | ConvertFrom-Json
+            $running = @($listing[0].result.containers | Where-Object {
+                $_.runState -eq 'Running' -and ($_.name -eq $name -or $_.id.StartsWith($name)) })
+        } catch {
+            $running = @((& turbo sessions 2>$null) | Where-Object { ($_ -split '\s+') -contains $name -and $_ -match '\bRunning\b' })
+        }
+        if ($running.Count -eq 0) {
+            Write-Host "StopTurboSession: $name ended"
+            return $null
+        }
+        if ((Get-Date) -ge $deadline) { break }
+        Start-Sleep -Seconds 2
+    }
+    return "session $name still Running $timeout s after ``turbo stop $name``: $stopOutput"
+}
+
 function RunTurboApp {
     param (
         [string]$image,
@@ -574,7 +602,7 @@ public class Keyboard {
 #  - CollectVmLogs copies whatever is still in a sandbox, after the sikulix
 #    test returned (which also covers a failure, where the app's session is
 #    usually still running with its dialogs on screen), and
-#    util.check_running() does the same after a session ended mid-test. This
+#    util.end_sessions() does the same after a session ended mid-test. This
 #    is the fallback for a file the linker missed or could not link.
 #
 # The SikuliX harness's own container is left out (CollectVmLogs removes what
@@ -793,7 +821,7 @@ public static class VmLogLinker {
             if (File.Exists(dst)) {
                 if (SameFile(src, dst)) return;
                 if (IsCopyOf(dst, src)) {
-                    // A fallback copy (CollectVmLogs, check_running) of this
+                    // A fallback copy (CollectVmLogs, end_sessions) of this
                     // same log: the link supersedes it.
                     File.Delete(dst);
                 } else {

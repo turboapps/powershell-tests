@@ -43,7 +43,7 @@ if exists("privacy-close.png",10):
 wait(5)
 wait("blank_project.png")
 type(Key.F4, Key.ALT)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "Project.lnk"))
@@ -98,4 +98,4 @@ os.system('cmd /c taskkill /f /im "smartscreen.exe" /t')
 wait(45)
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

@@ -67,4 +67,4 @@ type(Key.F4, Key.ALT)
 click("save.png")
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

@@ -27,7 +27,7 @@ type(Key.ENTER)
 # (~30 s on the pool VMs), so the first parse in each container needs more
 # than the 30 s default wait.
 wait("cmd_tika_parsed.png", 120)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + util.find_file(util.start_menu, "Tika"))
@@ -52,4 +52,4 @@ click(Pattern("tika_menu_1.png").targetOffset(-21,1))
 click(Pattern("exit.png").targetOffset(-33,0))
 
 # Check if the session terminates.
-util.check_running()
+util.end_sessions()

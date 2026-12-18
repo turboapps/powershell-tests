@@ -161,7 +161,7 @@ password = credentials.get("password")
 
 # Test of `turbo run`.
 wait("pdf_example.png",90)
-run("turbo stop test")
+util.stop_session("test")
 
 # Launch the app.
 run("explorer " + os.path.join(util.start_menu, "Acrobat Reader.lnk"))
@@ -814,4 +814,4 @@ for _ in range(20):
 # new RdrCEF renderers still spawning). On the runs that pass the session is
 # gone at the first poll, so this is bimodal and no budget is safe. Give Reader
 # a minute to leave on its own, then stop the session and require that to work.
-util.end_session(grace=60)
+util.end_sessions(on_linger="stop")
