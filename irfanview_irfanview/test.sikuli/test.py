@@ -61,7 +61,7 @@ wait(3)
 run("explorer " + save_path)
 wait("grey-fox.png")
 click("grey-fox.png")
-type(Key.ESC) # Close app
+# PROBE: leave IrfanView open
 wait(20)
 
 # Check if the session terminates.
