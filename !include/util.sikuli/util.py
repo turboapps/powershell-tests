@@ -720,7 +720,33 @@ def check_running(max_retries=12, delay=5):
             return
         time.sleep(delay)
     Debug.user("check_running: still Running after %d s\n%s" % (max_retries * delay, output))
+    save_hang_dumps()
     assert "Running" not in output
+
+# Write a full memory dump of every process still running in the test's containers,
+# for a session that outlived its app (check_running), to
+# <Desktop>\<app>-vm-logs\hang-dumps\ with a process tree in processes.txt.
+#
+# The client log only says the session never ended. In App Tests run 50250481160
+# (client 26.12.18.1), jamsoftware_treesize-free and
+# microsoft_edgewebview2-x64-beta-native were left Running with no window on
+# screen, and 15 diagnostic reruns did not reproduce it. So the next occurrence
+# has to carry its own evidence: which process kept the container alive, and
+# what its threads were waiting on. The dumps travel with the VM logs, which the
+# CI harness uploads on every run, and not in CRASH_DUMP_DIR, whose dumps mark
+# the run as a crash. Best-effort: it never changes the verdict.
+def save_hang_dumps():
+    try:
+        script = os.path.abspath(sys.argv[0])
+        test_dir = os.path.dirname(os.path.dirname(script))
+        app = os.path.basename(test_dir)
+        ps1 = os.path.join(os.path.dirname(test_dir), "!include", "Save-ContainerDumps.ps1")
+        out_dir = os.path.join(desktop, app + "-vm-logs", "hang-dumps")
+        Debug.user("check_running: dumping the processes still in the session to %s" % out_dir)
+        output = run('powershell -NoProfile -ExecutionPolicy Bypass -File "%s" -OutDir "%s"' % (ps1, out_dir))
+        Debug.user("check_running: %s" % output)
+    except:
+        Debug.user("check_running: hang dump failed: %s" % sys.exc_info()[1])
 
 # Give the most recently created session a bounded chance to end on its own,
 # then stop it and assert that the stop worked.
