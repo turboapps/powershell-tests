@@ -245,30 +245,45 @@ function InstallTurboApp {
     Copy-MachineShortcutsToUser -before $before
 }
 
-# Where an install's Start Menu shortcuts land, and where the tests look for them.
+# Where an install's shortcuts land, and where the tests look for them.
 #
-# The tests open an installed app from util.start_menu, the user's own Start Menu
-# (%APPDATA%\Microsoft\Windows\Start Menu\Programs), which is where Turbo Client
-# 26.3.11 puts them. A later client installed machine-wide - as the CI harness
-# installs it - installs an image for every user, so its shortcuts go to the
-# all-users Start Menu (%ProgramData%\...\Programs) instead, and a test's
-# run("explorer <user Start Menu>\<app>.lnk") opens an empty Documents window
-# (App Tests run 50175246802, google_chrome-x64 on 26.12.17.7).
+# The tests open an installed app from the user's own Start Menu (util.start_menu,
+# %APPDATA%\Microsoft\Windows\Start Menu\Programs) or the user's own Desktop
+# (util.desktop, %USERPROFILE%\Desktop), which is where Turbo Client 26.3.11 puts
+# them. A later client installed machine-wide - as the CI harness installs it -
+# installs an image for every user, so its shortcuts go to the all-users Start Menu
+# (%ProgramData%\...\Programs) and the all-users Desktop (C:\Users\Public\Desktop)
+# instead. A test's run("explorer <user Start Menu>\<app>.lnk") then opens an empty
+# Documents window (App Tests run 50175246802, google_chrome-x64 on 26.12.17.7), and
+# util.launch_shortcut(..., base=util.desktop) finds nothing: "No shortcut found for
+# this app" (App Tests run 50250481160 on 26.12.18.1: irfanview x6, 8x8work,
+# bluebeam_revu, google_earthpro, powerbi, powerbirs).
 #
-# So the shortcuts an install adds to the all-users Start Menu are copied, with
-# their subfolders, into the user's, where every test already looks. A copy is
-# the same .lnk - same target, arguments and icon - so launching it is launching
-# the installed app. An existing file there is never overwritten. The copies are
-# listed in a file and removed by the next PrepareTest. With 26.3.11, which adds
-# nothing to the all-users Start Menu, this does nothing.
+# So the shortcuts an install adds to an all-users folder are copied, with their
+# subfolders, into the user's matching folder, where every test already looks. A
+# copy is the same .lnk - same target, arguments and icon - so launching it is
+# launching the installed app. An existing file there is never overwritten. The
+# copies are listed in a file and removed by the next PrepareTest. With 26.3.11,
+# which adds nothing to the all-users folders, this does nothing.
 function Get-CopiedShortcutsList { Join-Path $env:TEMP 'powershell-tests-copied-shortcuts.txt' }
 
+# The all-users folders an install can add shortcuts to, each with the user's folder
+# the tests look in (util.start_menu, util.desktop) and a name for the log.
+function Get-ShortcutFolderPairs {
+    return @(
+        @{ Name = "Start Menu"; Common = [Environment]::GetFolderPath('CommonPrograms'); User = [Environment]::GetFolderPath('Programs') },
+        @{ Name = "Desktop"; Common = [Environment]::GetFolderPath('CommonDesktopDirectory'); User = Join-Path $env:USERPROFILE 'Desktop' }
+    )
+}
+
 function Get-MachineShortcuts {
-    $root = [Environment]::GetFolderPath('CommonPrograms')
     $found = @{}
-    if ($root -and (Test-Path -LiteralPath $root)) {
-        foreach ($f in @(Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.lnk' -ErrorAction SilentlyContinue)) {
-            $found[$f.FullName] = $f.LastWriteTimeUtc
+    foreach ($pair in Get-ShortcutFolderPairs) {
+        $root = $pair.Common
+        if ($root -and (Test-Path -LiteralPath $root)) {
+            foreach ($f in @(Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.lnk' -ErrorAction SilentlyContinue)) {
+                $found[$f.FullName] = $f.LastWriteTimeUtc
+            }
         }
     }
     return $found
@@ -276,36 +291,40 @@ function Get-MachineShortcuts {
 
 function Copy-MachineShortcutsToUser {
     param ([hashtable]$before)
-    try {
-        $common = [Environment]::GetFolderPath('CommonPrograms').TrimEnd('\')
-        $user = [Environment]::GetFolderPath('Programs').TrimEnd('\')
-        if (-not $common -or -not $user -or $common -ieq $user) { return }
-        $after = Get-MachineShortcuts
-        foreach ($path in $after.Keys) {
-            if ($before.ContainsKey($path) -and $before[$path] -eq $after[$path]) { continue }
-            $dst = $user + $path.Substring($common.Length)
-            if (Test-Path -LiteralPath $dst) { continue }
-            $dir = Split-Path $dst -Parent
-            if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-            Copy-Item -LiteralPath $path -Destination $dst
-            Add-Content -LiteralPath (Get-CopiedShortcutsList) -Value $dst
-            Write-Host "Shortcut installed for all users, copied to the user's Start Menu: $dst"
+    $after = Get-MachineShortcuts
+    foreach ($pair in Get-ShortcutFolderPairs) {
+        try {
+            if (-not $pair.Common -or -not $pair.User) { continue }
+            $common = $pair.Common.TrimEnd('\')
+            $user = $pair.User.TrimEnd('\')
+            if ($common -ieq $user) { continue }
+            foreach ($path in $after.Keys) {
+                if (-not $path.StartsWith($common + '\', [StringComparison]::OrdinalIgnoreCase)) { continue }
+                if ($before.ContainsKey($path) -and $before[$path] -eq $after[$path]) { continue }
+                $dst = $user + $path.Substring($common.Length)
+                if (Test-Path -LiteralPath $dst) { continue }
+                $dir = Split-Path $dst -Parent
+                if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+                Copy-Item -LiteralPath $path -Destination $dst
+                Add-Content -LiteralPath (Get-CopiedShortcutsList) -Value $dst
+                Write-Host "Shortcut installed for all users, copied to the user's $($pair.Name): $dst"
+            }
+        } catch {
+            Write-Host "Machine-wide shortcuts not copied to the user's $($pair.Name): $_"
         }
-    } catch {
-        Write-Host "Machine-wide shortcuts not copied to the user's Start Menu: $_"
     }
 }
 
 function Remove-CopiedMachineShortcuts {
     $list = Get-CopiedShortcutsList
     if (-not (Test-Path -LiteralPath $list)) { return }
-    $user = [Environment]::GetFolderPath('Programs').TrimEnd('\')
+    $roots = @(Get-ShortcutFolderPairs | ForEach-Object { if ($_.User) { $_.User.TrimEnd('\') } })
     foreach ($dst in @(Get-Content -LiteralPath $list)) {
         if (-not $dst) { continue }
         Remove-Item -LiteralPath $dst -Force -ErrorAction SilentlyContinue
-        # Its subfolder too, once empty, but never the Start Menu itself.
-        $dir = Split-Path $dst -Parent
-        if ($dir.TrimEnd('\') -ine $user -and (Test-Path -LiteralPath $dir) -and -not (Get-ChildItem -LiteralPath $dir -Force)) {
+        # Its subfolder too, once empty, but never the Start Menu or Desktop itself.
+        $dir = (Split-Path $dst -Parent).TrimEnd('\')
+        if (($roots -notcontains $dir) -and (Test-Path -LiteralPath $dir) -and -not (Get-ChildItem -LiteralPath $dir -Force)) {
             Remove-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue
         }
     }
