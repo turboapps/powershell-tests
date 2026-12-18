@@ -95,8 +95,12 @@ wait(Pattern("webpage.png").similar(0.60))
 type("q", Key.CTRL + Key.SHIFT)
 util.wait_app_quiet("firefox.exe")
 run('explorer "https://google.com/"')
-if exists("open-with-firefox.png",10):
-    click("open-with-firefox.png")
+# Windows asks which app opens the link only until Firefox is the default. Look
+# for the chooser's "Always" button, not the word "Firefox": on client 26.12+
+# the link opens through Turbo Desktop's "Preparing firefox..." dialog, whose
+# text matched open-with-firefox.png loosely and took the click.
+if exists(Pattern("always.png").similar(0.9),10):
+    click(Pattern("open-with-firefox.png").similar(0.9))
     click("always.png")
 wait(Pattern("webpage.png").similar(0.60))
 wait(5)
