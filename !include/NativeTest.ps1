@@ -274,7 +274,7 @@ function Start-NativeApp {
     )
 
     $name = $image -replace '[/]', '_'
-    $command = "run base --name=test --isolate=merge-user --startup-file=`"$exe`" --enable=usedllinjection,cachefileinfo --network=test --disable-proxy-resolve-via-proxy"
+    $command = "run base --name=test --isolate=merge-user --startup-file=`"$exe`" --enable=usedllinjection,cachefileinfo --network=test"
     if (-not [string]::IsNullOrWhiteSpace($extra)) {
         $command += " $extra"
     }

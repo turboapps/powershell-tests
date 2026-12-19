@@ -22,7 +22,7 @@ www = os.path.abspath(os.path.join(script_path, os.pardir, "resources", "www"))
 # network that the native browser cannot reach at localhost:8000. Without
 # --network the server binds on the host's loopback.
 subprocess.Popen("turbo " + util.try_verb() + " php/php --name=test --enable=usedllinjection,cachefileinfo"
-                 " --disable-proxy-resolve-via-proxy -d" + util.read_extra() +
+                 " -d" + util.read_extra() +
                  ' -- -S 127.0.0.1:8000 -t "' + www + '"')
 
 # Test.
