@@ -304,6 +304,30 @@ wait(5)
 # Close app
 close_window(TREESIZE_WINDOW, window=TREESIZE_TITLE)
 
+# Wait for the window a right-click item opens, and name the failure when the
+# item opened a scan instead.
+#
+# On Turbo Client 26.12.18.1 every TreeSize item of Explorer's right-click menu
+# starts TreeSize's first command, "/SCAN <folder>": the menu lists the four items
+# with their own command ids (31054-31057 on os-clnt2), but whichever one is
+# clicked, Turbo Desktop logs "Launcher (WinUI) command: ... TreeSize.exe ... --
+# /SCAN C:\Program Files" and a scan window opens where File Search should.
+# Client 26.3.11 opens each item's own window on the same VM (App Tests run
+# 50194935138 passes; 50250481160 and 50375433068 on 26.12.18.1 fail here, VM
+# 26.12.17.1651 in all three). That is a client bug and the test still fails on
+# it, but by name: a bare FindFailed on search-configuration.png read like a stale
+# reference image. The scan window is only looked for after the expected window
+# has had its full wait, so a search window that also shows the scan bar cannot
+# be mistaken for it.
+def wait_for_context_window(item, expected, timeout=30):
+    if exists(expected, timeout):
+        return
+    if exists(TREESIZE_WINDOW, 0):
+        raise FindFailed("%s: the right-click item opened a TreeSize scan window, not %s - "
+                         "the Turbo shell extension ran TreeSize's /SCAN command instead of the item clicked"
+                         % (item, expected))
+    wait(expected, 0)
+
 # Test shell context menu
 run("explorer c:\\")
 wait("sikuli-folder.png")
@@ -321,13 +345,13 @@ close_window(TREESIZE_WINDOW, window=TREESIZE_TITLE)
 
 rightClick(folder)
 click("adv-file-search.png")
-wait("search-configuration.png")
+wait_for_context_window("adv-file-search.png", "search-configuration.png")
 wait(10)
 close_window("search-configuration.png")
 
 rightClick(folder)
 click("find-files-context.png")
-wait("basic-search.png")
+wait_for_context_window("find-files-context.png", "basic-search.png")
 wait(10)
 close_window("basic-search.png")
 wait(5)
