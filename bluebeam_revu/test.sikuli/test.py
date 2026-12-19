@@ -42,6 +42,8 @@ def wait_first_run(timeout):
 
 # Test of `turbo run`.
 wait_first_run(120)
+# Also keeps this close clear of Revu's 6 s "Default Viewer Check" (see
+# settle_before_close below).
 wait(10)
 type(Key.F4, Key.ALT)
 wait(5)
@@ -241,9 +243,42 @@ while time.time() < deadline and not pdf_loaded:
     pdf_loaded = exists("pdf-loaded.png", 5)
 if not pdf_loaded:
     raise FindFailed("the sample PDF did not open in Revu within 180 seconds")
-# A prompt that arrived with or just after the document would otherwise still
-# be modal when the app is closed below.
-dismiss_open_prompts()
+
+
+# Revu's constructor (FormRedline..ctor -> RepairDefaultViewer) starts a
+# background thread, "Default Viewer Check", that sleeps 6 s and then raises the
+# default-viewer prompt. That thread is MTA, and it marshals the dialog to the UI
+# thread only while RevuControl.InvokeRequired is true - which stops being true
+# once the control is disposed. Run 48942368692 (run 3 of the 2026-12-12 suite)
+# closed Revu ~3 s after pdf-loaded.png matched, inside that 6 s window: Revu was
+# in EEShutDown when the thread woke, built the WPF dialog on the MTA thread and
+# died with InvalidOperationException "The calling thread must be STA", which
+# the crash-dump gate then failed although every step had passed.
+#
+# So do not close Revu until that check has had its chance: keep clearing
+# prompts for SETTLE_SECONDS after the document is up, and dismiss the prompt if
+# it shows up late. This waits on a fixed clock and never re-launches or
+# re-clicks anything in Revu; a Revu that hangs still hangs into the close
+# block below. (PR #235 covered the other side of this: a prompt that arrives
+# minutes late and leaves Revu modal when closeApp runs - the close loop below.)
+SETTLE_SECONDS = 10
+
+
+def settle_before_close(seconds):
+    """Dismiss Revu's prompts for `seconds` after the document appeared."""
+    start = time.time()
+    end = start + seconds
+    seen = 0
+    while time.time() < end:
+        if dismiss_open_prompts():
+            seen += 1
+            Debug.user("settle_before_close: late prompt dismissed %.1f s after the document appeared" % (time.time() - start))
+        else:
+            wait(1)
+    Debug.user("settle_before_close: %d late prompt(s) dismissed in %d s" % (seen, seconds))
+
+
+settle_before_close(SETTLE_SECONDS)
 
 
 # The Open-with launch does not reuse the container the test has been working
