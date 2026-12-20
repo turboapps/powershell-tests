@@ -225,7 +225,7 @@ function InstallTurboApp {
         [string]$extra
     )
 
-    $command = "turbo $((Get-TurboImageVerbs).Install) $image --offline --enable=disablefontpreload,usedllinjection,cachefileinfo --network=test"
+    $command = "turbo $((Get-TurboImageVerbs).Install) $image --offline --enable=disablefontpreload,usedllinjection,cachefileinfo"
 
     #Construct the Turbo command.
     if (-not [string]::IsNullOrWhiteSpace($using)) {
@@ -376,7 +376,7 @@ function TryTurboApp {
     # A `try` session's logs are not lost either way: Start-VmLogLinker links
     # them out as they are created (see CollectVmLogs).
     $verb = if ($extra -match '(^|\s)--diagnostic(\s|$)') { "run" } else { "try" }
-    $command = "$verb $image --name=test --enable=disablefontpreload,usedllinjection,cachefileinfo --network=test"
+    $command = "$verb $image --name=test --enable=disablefontpreload,usedllinjection,cachefileinfo"
 
     # Construct the Turbo command.
     if (-not [string]::IsNullOrWhiteSpace($using)) {
@@ -409,7 +409,7 @@ function RunTurboApp {
         [bool]$detached = $True
     )
 
-    $command = "run $image --enable=disablefontpreload,usedllinjection,cachefileinfo --network=test"
+    $command = "run $image --enable=disablefontpreload,usedllinjection,cachefileinfo"
 
     # Construct the Turbo command.
     if (-not [string]::IsNullOrWhiteSpace($using)) {
