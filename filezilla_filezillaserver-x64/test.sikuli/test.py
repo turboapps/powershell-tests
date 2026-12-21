@@ -31,7 +31,7 @@ wait("import.png")
 type(Key.ENTER)
 
 # Test ftp.
-subprocess.Popen("turbo run base -n=cmd --network=test --startup-file=cmd -d" + util.read_extra())
+subprocess.Popen("turbo run base -n=cmd --startup-file=cmd -d" + util.read_extra())
 # App().focus("cmd") here ran before the container existed, so it was a silent
 # no-op, and the 10 s that followed was the last tight wait left in this file.
 # In App Tests run 34419239508 the container's console painted 6.183 s after the

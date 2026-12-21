@@ -108,7 +108,7 @@ def confirm_save_options(path):
                              % (path, sorted(os.listdir(os.path.dirname(path)))))
 
 # Test of `turbo run`.
-subprocess.Popen("turbo run illustrator --using=creativeclouddesktop,isolate-edge-wc --offline --enable=disablefontpreload --network=test --name=test" + util.read_extra())
+subprocess.Popen("turbo run illustrator --using=creativeclouddesktop,isolate-edge-wc --offline --enable=disablefontpreload --name=test" + util.read_extra())
 wait_for_home(300)
 run("turbo stop test")
 wait(10)

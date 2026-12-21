@@ -77,7 +77,7 @@ password = credentials.get("password")
 util.launch_adobe_cc(username, password)
 
 # Test turbo run
-subprocess.Popen("turbo run indesign --using=creativeclouddesktop,isolate-edge-wc --offline --enable=disablefontpreload --network=test --name=test" + util.read_extra())
+subprocess.Popen("turbo run indesign --using=creativeclouddesktop,isolate-edge-wc --offline --enable=disablefontpreload --name=test" + util.read_extra())
 wait_indesign_window()
 run("turbo stop test")
 # The next wait must not match the stopped instance's window (see adobe_incopy,
