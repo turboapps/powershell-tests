@@ -24,6 +24,14 @@ util.pre_test(no_min=True)
 # The current build (image 10537) logs "llama_server: listening on ..." and
 # prefixes the timings with "print_timing: id N | task N |", and the old
 # ready.png passed on conhost only as a 0.717 near miss on different words.
+# Both crops are now cut from the end of the line, "listening on
+# http://localhost:8180". llama.cpp b13435 (image 13435.0, ggml-org/llama.cpp
+# #34847) prints "localhost" instead of "127.0.0.1", and the line's prefix is a
+# truncated function name ("server_on_li:") that can change on its own. The old
+# crops scored 0.667 (conhost) and 0.695 (WT) against the new line, just under
+# the 0.7 threshold. Every run from image 13435 on failed at the ready wait
+# while the server was already listening at 11 s (App Tests runs 50171558176,
+# 50722889488, 50849184961). The last pass was image 13385 (run 49926303736).
 READY = ["ready.png", "ready_wt.png"]
 # conhost restores the server console after Win+D at either of two font sizes
 # (14.4 px line pitch in run 38808757196, 16 px in run 38857253431), hence two
