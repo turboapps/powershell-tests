@@ -40,7 +40,11 @@ click("add-connection-button.png")
 wait("connection-name.png")
 click("connection-name.png")
 paste("mongotest")
-type(Key.ENTER)
+# Compass 1.54.1 no longer submits the New Connection modal on ENTER from the
+# Name field (App Tests run 50849184961: modal still open with Save / Save &
+# Connect after ENTER), so click "Save & Connect" explicitly.
+wait("save-connect.png")
+click("save-connect.png")
 wait("server-name.png")
 click("server-name.png")
 wait("create-db-button.png")
