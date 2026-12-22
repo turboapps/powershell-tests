@@ -64,11 +64,25 @@ def dismiss_setup_acrobat(timeout=1):
 # last attempt falls through to a plain wait() so a real failure still raises the
 # usual FindFailed on point-2-point.png and leaves the standard FAILED step frame
 # to investigate from.
+#
+# The page can be drawn at two sizes. When Acrobat opens its "Ask AI Assistant"
+# side pane (~400 px on the right), it rescales the page to 0.926, and
+# point-2-point.png then scores only 0.69, under the 0.7 threshold.
+# App Tests run 50849184961 (2026-12-21) failed at the last reopen this way:
+# the PDF was open and fully rendered, with the pane and the "long document ...
+# View Summary" banner. point-2-point-ai-pane.png is the same logo cut from that
+# FAILED frame (583,206 351x101). It scores 0.99 or more on pane-open frames and
+# 0.29-0.34 on the desktop, Home and the conversion dialog. The close step below
+# already anchors on the tab for the same reason (#322).
 def wait_page_rendered(attempts=12, poll=10):
     for _ in range(attempts):
         dismiss_setup_acrobat()
         if exists("point-2-point.png", poll):
             return
+        if exists("point-2-point-ai-pane.png", 0):
+            return
+    if exists("point-2-point-ai-pane.png", 0):
+        return
     wait("point-2-point.png", 5)
 
 
