@@ -40,7 +40,11 @@ click("add-connection-button.png")
 wait("connection-name.png")
 click("connection-name.png")
 paste("mongotest")
-type(Key.ENTER)
+# Compass 1.54.1 no longer submits the New Connection modal on ENTER from the
+# Name field (App Tests run 50849184961: modal still open with Save / Save &
+# Connect after ENTER), so click "Save & Connect" explicitly.
+wait("save-connect.png")
+click("save-connect.png")
 wait("server-name.png")
 click("server-name.png")
 wait("create-db-button.png")
@@ -53,6 +57,12 @@ type(Key.TAB)
 click("createdb.png")
 wait("import-button.png")
 click("import-button.png")
+# Compass 1.54 no longer opens the Windows file dialog straight from Import
+# data: it shows its own Import modal with an empty "Select a file..." field
+# (App Tests run 49723164188, frame 024), and the native dialog only opens
+# from that field.
+wait("select-file.png")
+click("select-file.png")
 wait("file-browser.png")
 click("file-browser.png")
 paste(import_path)
