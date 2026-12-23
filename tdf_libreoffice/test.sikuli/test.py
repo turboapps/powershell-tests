@@ -71,7 +71,7 @@ util.close_app("Edge")
 
 # Test Writer functions
 wait("welcome.png",30)
-click(Pattern("welcome.png").targetOffset(313,-1))
+click(Pattern("welcome.png").targetOffset(259,0))
 wait("blank-page.png",15)
 click("blank-page.png")
 paste("Test document")
